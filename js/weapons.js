@@ -1,7 +1,7 @@
 // Weapons. 'sideways' fires a fast, weak horizontal interceptor along the
 // nose direction; 'front' drops a slow, heavy plasma bomb downward.
 
-import { WEAPONS, TILE, FACING, CHOPPER as C } from './config.js';
+import { WEAPONS, TILE, T, FACING, CHOPPER as C } from './config.js';
 
 export function createWeaponStore() {
   return { list: [], nextId: 1 };
@@ -42,15 +42,20 @@ export function fire(store, c, level) {
   return w;
 }
 
-export function stepWeapons(store, level, dt) {
+// hitEntity(w), when supplied, is asked BEFORE the terrain test so a bomb can
+// kill a turret that sits on the floor instead of just cratering the rock.
+export function stepWeapons(store, level, dt, hitEntity = null) {
   const alive = [];
   for (const w of store.list) {
     w.life -= dt;
     if (w.kind === 'bomb') w.vy = Math.min(w.vy + WEAPONS.bomb.accel * dt, 340);
+    w.px = w.x;  // previous position, for swept enemy hit tests
+    w.py = w.y;
     w.x += w.vx * dt;
     w.y += w.vy * dt;
 
     if (w.life <= 0) continue;
+    if (hitEntity && hitEntity(w)) continue; // consumed by an enemy
     const tx = Math.floor(w.x / TILE);
     const ty = Math.floor(w.y / TILE);
     const hit = level.solid(tx, ty);

@@ -45,3 +45,52 @@ export const WEAPONS = {
 // facing modes: 'sideways' fires the horizontal interceptor,
 // 'front' drops the plasma bomb straight down
 export const FACING = { SIDEWAYS: 'sideways', FRONT: 'front' };
+
+// ---------------------------------------------------------------------------
+// FA-r2: prisoners, laser turrets, drifting mines, score awards, navatron HUD
+// ---------------------------------------------------------------------------
+
+export const PRISONER = {
+  count: 4,           // exactly four per level
+  w: 10,
+  h: 16,
+  minGapTiles: 18,    // prisoners are spread out over the cavern
+};
+
+export const ENEMY = {
+  turret: {
+    count: 2,
+    w: 20,
+    h: 14,
+    hp: 4,            // in interceptor units: 4 rockets OR 2 plasma bombs
+    dmgRocket: 1,
+    dmgBomb: 2,
+    beamOn: 0.8,      // seconds the laser is hot
+    beamCycle: 2.5,   // full period of the on/off cycle
+    beamW: 4,         // beam thickness in px
+    beamRange: 14 * TILE,
+    score: 250,
+  },
+  mine: {
+    count: 3,
+    r: 7,
+    hp: 1,            // one rocket OR one bomb
+    dmgRocket: 1,
+    dmgBomb: 1,
+    killRadius: 16,   // contact distance from the mine centre
+    drift: 26,        // px/s self propulsion (slow)
+    turn: 1.1,        // seconds between course changes
+    score: 150,
+  },
+  // nothing may spawn inside this radius of the landing pad / start position
+  startSafeRadius: 18 * TILE,
+};
+
+export const SCORE = {
+  prisoner: 100,
+  turret: 250,
+  mine: 150,
+};
+
+// navatron overview panel inside the HUD strip
+export const RADAR = { x: 400, y: 3, w: 130, h: 28 };

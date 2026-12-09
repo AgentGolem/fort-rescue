@@ -1,6 +1,8 @@
-// HUD strip drawn at the top of the canvas: fuel bar, lives, score placeholder.
+// HUD strip drawn at the top of the canvas: fuel bar, pilots, navatron radar,
+// facing mode, score and the prisoner rescue counter.
 
-import { HUD_H, CHOPPER as C } from './config.js';
+import { HUD_H, CHOPPER as C, PRISONER, RADAR } from './config.js';
+import { drawNavatron } from './radar.js';
 
 export function drawHud(ctx, game) {
   const w = game.cam.w;
@@ -33,15 +35,24 @@ export function drawHud(ctx, game) {
     ctx.fillRect(x, HUD_H / 2 - 4, 12, 8);
   }
 
-  // score placeholder
+  // score
   ctx.fillStyle = '#8a8a95';
-  ctx.fillText('SCORE', w - 150, HUD_H / 2);
+  ctx.fillText('SCORE', w - 190, HUD_H / 2);
   ctx.fillStyle = '#d9d2c5';
-  ctx.fillText(String(game.score).padStart(6, '0'), w - 104, HUD_H / 2);
+  ctx.fillText(String(game.score).padStart(6, '0'), w - 154, HUD_H / 2);
 
   // facing mode readout
   ctx.fillStyle = '#8a8a95';
-  ctx.fillText('AIM', w - 250, HUD_H / 2);
+  ctx.fillText('AIM', w - 260, HUD_H / 2);
   ctx.fillStyle = game.chopper.mode === 'front' ? '#c8a2ff' : '#8fe3ff';
-  ctx.fillText(game.chopper.mode === 'front' ? 'FRONT' : 'SIDE', w - 224, HUD_H / 2);
+  ctx.fillText(game.chopper.mode === 'front' ? 'FRONT' : 'SIDE', w - 234, HUD_H / 2);
+
+  // rescued prisoners
+  ctx.fillStyle = '#8a8a95';
+  ctx.fillText('RESCUED', w - 96, HUD_H / 2);
+  ctx.fillStyle = game.rescued >= PRISONER.count ? '#49d08a' : '#d9d2c5';
+  ctx.fillText(`${game.rescued}/${PRISONER.count}`, w - 42, HUD_H / 2);
+
+  // navatron radar panel: whole cavern, copter / enemy / prisoner blips
+  drawNavatron(ctx, game, game.radarMap);
 }

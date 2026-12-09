@@ -1,0 +1,50 @@
+WORK ORDER - fort-apocalypse - ROUND FA-r2 (radar plus enemies plus prisoners)
+
+Repo root: C:\Users\Golem\_Hermes\projects\fort-apocalypse
+
+FA-r1 is already committed and tested (commit 2a53c93: chopper physics, cavern level,
+4-way scroll, two weapons, fuel, HUD, touch). HANDS OFF the FA-r1 behaviour - keep
+every existing test passing, only ADD the FA-r2 scope below.
+
+ADD THIS ROUND:
+1) Navatron radar panel in the HUD (like the original game): a small overview of the
+   whole level scaled down, showing cavern walls, the copter blip, enemy blips and
+   prisoner blips. Full-level data is fine (this is a remake, no fog of war).
+2) Prisoners: exactly 4 prisoners standing on small floor spots in the cavern
+   (visible little humanoid sprite). Slow contact / landing on one = rescued, it
+   disappears, HUD shows RESCUED n/4.
+3) Enemies - exactly these 2 types:
+   a) Laser turret: fixed to floor or ceiling, fires a vertical laser beam (0.8 s
+      on, 2.5 s cycle). Beam contact destroys the copter. Destructible:
+      2 plasma bombs or 4 interceptor rockets.
+   b) Self-propelled mine: drifts slowly, contact destroys the copter.
+      Destructible: 1 rocket or 1 bomb.
+   Place 2 turrets and 3 mines on the map, none inside the start area.
+4) Enemy and beam contact costs a pilot exactly like a rock crash (still 3 pilots).
+5) HUD extension: RESCUED counter and score awards - prisoner +100, turret +250,
+   mine +150.
+6) Win stub: when all 4 prisoners are rescued show a WIN overlay text over the
+   cavern (full level-completion logic comes in a later round).
+
+NOT this round (do not implement): hyper-chambers, more levels, fort door /
+doomsday device, sound, new touch features, radar fog of war.
+
+HARD RULES
+- Context hygiene: read your own js files with grep anchors and slices of at most
+  250 lines, never whole. No planning talk - use tools immediately.
+- RAM guard: one test process at a time, wait for its exit code, headless only,
+  no browser windows.
+- Do not write anything outside this repo.
+
+VERIFY before commit - run every one and quote the real output:
+- node --check on every .js file (list them)
+- node tests\physics_test.js - the FA-r1 tests must STILL pass, exit 0
+- node tests\r2_logic_test.js - new plain-node test asserting: turret beam cycle
+  (0.8s on / 2.5s total), mine drift and kill radius, rescue requires slow
+  contact, the three score awards, and the WIN condition at 4/4; exit 0
+- static serve: python -m http.server 8123 in the repo, curl the index.html for
+  HTTP 200, then kill that server process.
+
+GIT
+- Finish with: git add -A then git commit -m "FA-r2: navatron radar, prisoner rescue loop, laser turrets and drifting mines, score awards, win stub"
+The commit subject MUST start with FA-r2. Do not stop before that commit has landed.
