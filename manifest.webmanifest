@@ -1,0 +1,25 @@
+{
+  "name": "Fort Rescue - retro cavern remake",
+  "short_name": "Fort Rescue",
+  "description": "Browser remake of Fort Apocalypse: fly the chopper, rescue the prisoners, blow the fort doors.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "assets/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-maskable-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

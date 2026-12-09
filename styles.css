@@ -9,6 +9,13 @@ html, body {
   background: var(--bg);
   color: var(--ink);
   font-family: "Courier New", monospace;
+  /* FA-r4 touch hardening: no double-tap zoom, no pull-to-refresh, no rubber
+     banding on the shell; #help below keeps its own vertical panning */
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 #wrap {
@@ -22,11 +29,14 @@ html, body {
 
 #game {
   image-rendering: pixelated;
+  display: block;
   background: #0b0a0c;
   border: 1px solid #2a2a33;
   max-width: 100%;
   height: auto;
+  /* FA-r4: the canvas never scrolls, zooms or pans the page */
   touch-action: none;
+  overscroll-behavior: none;
 }
 
 #help {
@@ -35,6 +45,55 @@ html, body {
   line-height: 1.5;
   color: #8a8a95;
   margin: 0;
+  /* the only scrollable region of the page */
+  touch-action: pan-y;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* FA-r4 tap-to-start card, sits over the canvas until the first tap */
+#start {
+  position: absolute;
+  inset: 12px 12px auto 12px;
+  height: calc(100% - 24px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.72);
+  z-index: 5;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+#start.gone {
+  display: none;
+}
+
+#start .card {
+  border: 1px solid #3a3a48;
+  background: rgba(7, 18, 12, 0.9);
+  padding: 20px 28px;
+  text-align: center;
+  max-width: 80%;
+}
+
+#start .title {
+  font-size: 26px;
+  font-weight: bold;
+  color: #49d08a;
+  letter-spacing: 2px;
+}
+
+#start .sub {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #f2c14e;
+}
+
+#start .tiny {
+  margin-top: 10px;
+  font-size: 11px;
+  color: #8a8a95;
 }
 
 #help b { color: var(--ink); }
@@ -42,6 +101,7 @@ html, body {
 /* touch controls: hidden by default, unhidden by js only on touch devices */
 #touch {
   position: fixed;
+  z-index: 10;
   left: 0;
   right: 0;
   bottom: 0;

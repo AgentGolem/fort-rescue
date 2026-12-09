@@ -3,6 +3,7 @@
 import { VIEW } from './config.js';
 import { createGame, updateGame, drawGame } from './game.js';
 import { createInput } from './input.js';
+import { createBoot } from './boot.js';
 
 const canvas = document.getElementById('game');
 canvas.width = VIEW.w;
@@ -10,7 +11,11 @@ canvas.height = VIEW.h;
 const ctx = canvas.getContext('2d');
 
 const game = createGame();
-const input = createInput(document.getElementById('wrap'));
+const wrap = document.getElementById('wrap');
+const input = createInput(wrap);
+
+// FA-r4: tap-to-start card, fullscreen on the first gesture, touch hardening
+createBoot({ wrap, canvas });
 
 const STEP = 1 / 60;
 let acc = 0;

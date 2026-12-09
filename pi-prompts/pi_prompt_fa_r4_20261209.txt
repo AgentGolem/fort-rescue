@@ -1,0 +1,51 @@
+WORK ORDER - fort-apocalypse - ROUND FA-r4 (PWA capstone: manifest, offline cache, fullscreen, touch hardening)
+
+Repo root: C:\Users\Golem\_Hermes\projects\fort-apocalypse
+
+Already committed and tested (FA-r1 2a53c93 physics, FA-r2 88105e7 radar/prisoners/enemies,
+FA-r3 b38204d fort/device/two-cavern win loop). HANDS OFF all game behaviour - every
+existing test must keep passing. This round touches packaging and input polish ONLY.
+
+ADD THIS ROUND:
+1) manifest.webmanifest at repo root: name "Fort Rescue - retro cavern remake",
+   short_name "Fort Rescue", start_url "./", display "standalone",
+   orientation "landscape", background_color "#000000", theme_color "#000000",
+   two SVG icons (assets/icon-512.svg, assets/icon-maskable-512.svg - simple
+   helicopter-in-cave pixel design, hand-written SVG, no external tools).
+2) sw.js at repo root: versioned cache name "fort-v1", install = precache an
+   EXPLICIT array of every app file (index.html, css, all js, both icons,
+   manifest.webmanifest), fetch = cache-first with network fallback, activate =
+   delete old fort-* caches, skipWaiting + clients.claim.
+3) index.html: register the service worker (relative paths './sw.js' scope './'),
+   link the manifest, add theme-color meta.
+4) Tap-to-start overlay: first visible canvas tap hides the start card, calls
+   document.documentElement.requestFullscreen() when not standalone (guard with
+   try/catch), and starts audio-safe (no audio yet exists - just the gesture hook).
+5) Touch hardening: touch-action none on canvas, user-scalable=no, viewport-fit=cover,
+   prevent double-tap zoom and page scroll, keep the existing touch d-pad working.
+
+NOT this round (do not implement): sound, new enemies, level changes, HTTPS setup,
+any git remote or push (deploy is handled by the CEO, not by you).
+
+HARD RULES
+- Context hygiene: read your own js files with grep anchors and slices of at most
+  250 lines, never whole. No planning talk - use tools immediately.
+- RAM guard: one test process at a time, wait for its exit code, headless only,
+  no browser windows.
+- Do not write anything outside this repo.
+
+VERIFY before commit - run every one and quote the real output:
+- node --check on every .js file (list them)
+- node tests\physics_test.js AND node tests\r2_logic_test.js AND node tests\r3_logic_test.js
+  - all three must STILL pass, exit 0
+- node tests\r4_pwa_test.js - new plain-node test asserting: manifest.webmanifest parses
+  as JSON with name, short_name, start_url, display standalone, orientation landscape
+  and 2 icons; sw.js exists and its precache array covers EVERY app file that exists
+  (walk index.html, css/, js/, assets/ with fs and diff against the array); both icon
+  files exist; index.html contains manifest link + sw registration snippet; exit 0
+- static serve: python -m http.server 8123 in the repo, curl index.html AND
+  manifest.webmanifest AND sw.js for HTTP 200 each, then kill that server process.
+
+GIT
+- Finish with: git add -A then git commit -m "FA-r4: PWA manifest, offline service worker, fullscreen tap-to-start, touch hardening"
+The commit subject MUST start with FA-r4. Do not stop before that commit has landed.
