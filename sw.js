@@ -2,7 +2,7 @@
 // Versioned cache name - bump the "fort-vN" suffix whenever any app file
 // below changes, and the activate step drops the old fort-* caches.
 
-const CACHE = 'fort-v4';
+const CACHE = 'fort-v5';
 
 // Explicit precache list: every app file that exists in the repo
 // (index.html, the stylesheet, every js module, both icons, the manifest).

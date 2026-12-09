@@ -53,7 +53,7 @@ export const FACING = { LEFT: 'left', FRONT: 'front', RIGHT: 'right' };
 // view derivation tuning (config is the single source of truth so the headless
 // gate test can assert the window length without copying it)
 export const AIM = {
-  frontWindow: 0.35, // s the FRONT view sticks after the nose flipped
+  frontWindow: 0.15, // s the FRONT view sticks after the nose flipped (FA-r8 tuning)
   slip: 1,           // px/s: below this the copter is not "flying backwards"
   letters: { left: 'L', front: 'v', right: 'R' },
   touchLetters: { left: 'L', front: 'DOWN', right: 'R' },

@@ -26,7 +26,12 @@ function testViewEnum() {
   assert.equal(FACING.LEFT, 'left', 'FACING carries LEFT');
   assert.equal(FACING.FRONT, 'front', 'FACING carries FRONT');
   assert.equal(FACING.RIGHT, 'right', 'FACING carries RIGHT');
-  assert.equal(AIM.frontWindow, 0.35, 'the FRONT window after a nose flip is 0.35 s');
+  // FA-r8: the window length is NOT hardcoded here - config.js is the single
+  // source of truth, the gate only checks that it is a usable number and that
+  // the tuning really lives in config.js.
+  assert.ok(Number.isFinite(AIM.frontWindow) && AIM.frontWindow > 0,
+    `AIM.frontWindow is a positive number straight from config.js (${AIM.frontWindow}s)`);
+  assert.match(read('js/config.js'), /frontWindow:\s*[\d.]+/, 'config.js carries AIM.frontWindow');
 
   const c = createChopper(1000, 200);
   assert.equal(c.view, FACING.RIGHT, 'a fresh copter aims RIGHT (nose right, no slip)');
@@ -106,11 +111,11 @@ function testToggleRemoved() {
   assert.ok(!/mode:\s*FACING/.test(read('js/chopper.js')), 'the chopper has no manual mode field');
   assert.match(read('js/hud.js'), /AIM\.letters/, 'the HUD reads the view letter from AIM');
   assert.match(read('js/config.js'), /touchLetters/, 'config carries the touch view letters');
-  assert.match(read('sw.js'), /const CACHE = 'fort-v4'/, "sw.js cache bumped to 'fort-v4'");
+  assert.match(read('sw.js'), /const CACHE = 'fort-v5'/, "sw.js cache bumped to 'fort-v5'");
   return 'no KeyQ, no mode button, no c.mode flip; touch indicator + HUD letter in place';
 }
 
-// ---------------------------------------- d) the 0.35 s window after a nose flip
+// --------------------------- d) the configured AIM.frontWindow after a nose flip
 function testFlipWindow() {
   const c = createChopper(600, 200);
   for (let i = 0; i < 10; i++) stepChopper(c, idle, DT);
@@ -138,8 +143,9 @@ function testFlipWindow() {
   assert.ok(frontEndT > 0, 'the FRONT view ended');
 
   const holdAfterFlip = frontEndT - flipT;
-  assert.ok(holdAfterFlip >= AIM.frontWindow - 2 * DT && holdAfterFlip <= AIM.frontWindow + 4 * DT,
-    `FRONT held ${holdAfterFlip.toFixed(3)}s after the flip (want ~${AIM.frontWindow}s)`);
+  const TOL = 0.05; // s, FA-r8: the hold must match config within +/- 0.05 s
+  assert.ok(holdAfterFlip >= AIM.frontWindow - TOL && holdAfterFlip <= AIM.frontWindow + TOL,
+    `FRONT held ${holdAfterFlip.toFixed(3)}s after the flip (want ${AIM.frontWindow}s +/- ${TOL}s)`);
   assert.ok(c.viewTurnT <= 1e-9, 'the edge timer expired');
   assert.equal(c.view, FACING.LEFT, 'after the window the view settles on the nose (LEFT)');
 

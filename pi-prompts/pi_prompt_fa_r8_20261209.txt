@@ -1,0 +1,11 @@
+MISSION: FA-r8 — tuning only. AIM.frontWindow 0.35 -> 0.15 (user felt the front view lingers too long).
+Repo: C:/Users/Golem/_Hermes/projects/fort-apocalypse (master). NO git remote, NO push. Commit "FA-r8:".
+
+1. config.js: AIM.frontWindow = 0.15. Nothing else in config changes.
+2. tests/r7_aim_test.js: the assertion "FRONT held 0.350s" must read the window from
+   config (AIM.frontWindow) instead of hardcoding, then assert FRONT holds for
+   AIM.frontWindow +/- 0.05 s. Do not weaken any other assertion.
+3. sw.js: cache 'fort-v4' -> 'fort-v5' (keep cleanup pattern).
+Gates: all 7 suites exit 0. One test process at a time.
+Deliverable: single local commit "FA-r8: front view window 0.35s -> 0.15s", print
+"FA-R8-DONE <hash>".
