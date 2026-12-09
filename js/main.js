@@ -4,6 +4,10 @@ import { VIEW } from './config.js';
 import { createGame, updateGame, drawGame } from './game.js';
 import { createInput } from './input.js';
 import { createBoot } from './boot.js';
+import { installMuteKey } from './audio.js';
+
+// FA-r5: the page title is kept in sync with index.html <title>
+document.title = 'Fort Rescue - retro cavern remake';
 
 const canvas = document.getElementById('game');
 canvas.width = VIEW.w;
@@ -16,6 +20,9 @@ const input = createInput(wrap);
 
 // FA-r4: tap-to-start card, fullscreen on the first gesture, touch hardening
 createBoot({ wrap, canvas });
+
+// FA-r5: M mutes / unmutes the master gain (state lives in localStorage)
+installMuteKey(window);
 
 const STEP = 1 / 60;
 let acc = 0;

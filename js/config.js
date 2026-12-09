@@ -131,3 +131,123 @@ export const LEVELS = [
 
 // HUD fort readout next to the navatron
 export const FORT_STATE = { LOCKED: 'LOCKED', OPEN: 'OPEN', BOOM: 'BOOM' };
+
+// ---------------------------------------------------------------------------
+// FA-r5: the whole look in one place. VIC-II / C64 flavoured palette - black
+// backdrop, light blue rock, cyan HUD, yellow pads, green radar, white
+// sprites. render.js / hud.js / radar.js read ONLY from this object, so a
+// different machine can be emulated by editing these values and nothing else.
+// Geometry and layout are untouched: colours are the only thing here.
+// ---------------------------------------------------------------------------
+
+export const PALETTE = {
+  // ---- C64 base tones
+  black: '#000000',
+  white: '#ffffff',
+  grey: '#a0a0a0',
+  darkGrey: '#4c4c4c',
+  red: '#883932',
+  brightRed: '#ff5a46',
+  orange: '#f2a33e',
+  yellow: '#fece5e',
+  green: '#5ac75a',
+  cyan: '#9adbda',
+  blue: '#4a3fc8',
+  lightBlue: '#7070c6',
+  violet: '#b07ce8',
+
+  // ---- cavern
+  backdrop: '#000000',
+  rock: '#7070c6',        // light blue rock blocks
+  rockAlt: '#5a5aa8',
+  rockEdge: '#9adbda',    // lit lip of a rock face
+  pad: '#fece5e',         // landing pads are yellow
+  padBase: '#7d5f16',
+  depot: '#ffffff',       // fuel depot reads white
+  depotBase: '#4c4c4c',
+  depotBeacon: 'rgba(254,206,94,0.35)',
+
+  // ---- fort plating, doors, doomsday device
+  fortPlate: '#a0a0a0',
+  fortPlateAlt: '#7b7b7b',
+  fortRivet: '#ffffff',
+  fortRivetDark: '#2b2f33',
+  doorFace: '#883932',
+  doorFaceAlt: '#a86868',
+  doorStripe: '#fece5e',
+  doorStripeDark: '#5e2b26',
+  doorEdge: '#000000',
+  doorHit: '#ffffff',
+  doorShaft: '#1a1a1a',
+  doorLip: '#5a3a26',
+  deviceShell: '#4c4c4c',
+  deviceShellDark: '#1a1a1a',
+  deviceCore: '#9adbda',
+  deviceGlow: 'rgba(154,219,218,0.16)',
+  deviceEdge: 'rgba(154,219,218,0.65)',
+
+  // ---- FA-r2 roster
+  turretBody: '#883932',
+  turretTop: '#a86868',
+  turretBarrel: '#a0a0a0',
+  turretDead: '#4c4c4c',
+  turretDeadDark: '#2b2b2b',
+  turretHot: '#ff5a46',
+  turretFlash: '#ffffff',
+  beamGlow: 'rgba(255,90,70,0.30)',
+  beamCore: '#ff5a46',
+  mineBody: '#f2a33e',
+  mineRim: '#2b2b2b',
+  mineSpike: '#c97b21',
+  mineDead: '#4c4c4c',
+  prisoner: '#8fe3ff',
+  prisonerHead: '#ffffff',
+  prisonerHand: '#ffffff',
+
+  // ---- sprites / weapons
+  chopper: '#ffffff',     // white sprites
+  chopperRotor: '#e8e8e8',
+  chopperSkid: '#a0a0a0',
+  chopperCockpit: '#4a3fc8',
+  chopperWreck: '#ff5a46',
+  shotRocket: '#9adbda',
+  shotBomb: '#b07ce8',
+  spark: '#ffe9a8',       // impact sparks off doors / the device
+
+  // ---- HUD strip
+  hudBg: '#000000',
+  hudRule: '#2b2b4a',
+  hudLabel: '#9adbda',     // cyan HUD text
+  hudValue: '#ffffff',
+  hudTrack: '#2b2b4a',
+  hudTrackEdge: '#4c4c4c',
+  hudPilotOff: '#3a3a52',
+  fuelGood: '#5ac75a',
+  fuelWarn: '#fece5e',
+  fuelBad: '#ff5a46',
+  sndOn: '#5ac75a',
+  sndOff: '#4c4c4c',
+  fortLocked: '#7b7b7b',
+  fortOpen: '#fece5e',
+  fortBoom: '#5ac75a',
+
+  // ---- navatron (green radar)
+  radarBg: '#001208',
+  radarFill: '#0e2a16',
+  radarWall: '#5ac75a',    // bright solid 1px cavern walls
+  radarBorder: '#2f7a52',
+  radarView: 'rgba(154,219,218,0.5)',
+  blipCopter: '#ffffff',
+  blipPrisoner: '#8fe3ff',
+  blipTurret: '#e2554a',
+  blipMine: '#f2a33e',
+  blipPad: '#fece5e',
+
+  // ---- overlay text
+  toast: '#fece5e',
+  textYellow: '#fece5e',
+  textGreen: '#5ac75a',
+  textRed: '#ff5a46',
+  textCyan: '#9adbda',
+  overlayBg: 'rgba(0,0,0,0.62)',
+};

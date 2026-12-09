@@ -10,12 +10,17 @@ const isStandalone = () => {
   return nav.standalone === true; // iOS Safari
 };
 
-// The only audio hook this round: the first tap is a real user gesture, so a
-// later AudioContext.resume() is guaranteed to be allowed. No sound exists
-// yet (FA-r5), so this is a safe no-op that records the gesture happened.
+// FA-r5: the first tap is the user gesture WebAudio needs. audio.js creates
+// its AudioContext lazily right here (never at import time) and starts the
+// rotor hum loop; the game loop then drives its throttle, and game over stops
+// it. M toggles the master gain (installed from main.js).
+import { unlockAudio, rotorHum } from './audio.js';
+
 let gestured = false;
 export function audioSafe() {
   gestured = true;
+  unlockAudio();
+  rotorHum(0);
 }
 export const gestureSeen = () => gestured;
 

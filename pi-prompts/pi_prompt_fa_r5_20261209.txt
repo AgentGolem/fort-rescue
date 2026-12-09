@@ -1,0 +1,61 @@
+WORK ORDER - fort-apocalypse - ROUND FA-r5 (feel: SID-style WebAudio sound, C64 palette, sharper radar, title nit fix)
+
+Repo root: C:\Users\Golem\_Hermes\projects\fort-apocalypse
+
+Already committed and tested (FA-r1 physics, FA-r2 radar/prisoners/enemies, FA-r3
+fort/win loop, FA-r4 PWA 0a82fe1: sw.js precache must cover EVERY app file - the
+r4_pwa_test enforces it). HANDS OFF all gameplay behaviour and level data - every
+existing test keeps passing. This round changes look and sound ONLY.
+
+FIX FIRST (known nit): document.title and index.html <title> still say the FA-r3
+string - set both to "Fort Rescue - retro cavern remake".
+
+ADD THIS ROUND:
+1) C64-flavoured palette in js/config.js as a single PALETTE constant object
+   (VIC-II inspired: black backdrop, light blue rock blocks, cyan HUD, yellow
+   pads, green radar, white sprites). Replace the current hard-coded colours in
+   render.js/hud.js/radar.js with PALETTE refs. No layout or geometry changes.
+2) Sharper radar: draw cavern walls on the radar panel as bright solid 1px lines
+   (PALETTE.radarWall), enemies/prisoners blips keep their colours, panel border
+   stays. Radar stays the same size and position.
+3) New file js/audio.js: SID-style sounds generated with WebAudio, NO audio files.
+   Create the AudioContext lazily inside the first user gesture (the tap-to-start
+   hook from FA-r4 already exists) and never at module import. Implement exactly
+   these 6 events as one-shot or loop functions:
+   - rotor hum loop (detuned square, pitch/volume follow throttle), starts on first
+     gesture, stops at game over
+   - shot blip (short descending square)
+   - explosion (noise burst + fast square sweep down)
+   - rescue chime (two ascending notes)
+   - turret beam hum (soft pulse while beam is ON and on screen)
+   - doomsday destruction fanfare (3 ascending notes, longer)
+   Wire the events into the existing game code with minimal touch points.
+4) Mute: pressing M toggles a master gain 0/1, state persisted in localStorage
+   key "fort_mute", HUD shows a small SND ON/OFF marker next to AIM.
+
+NOT this round (do not implement): new enemies, level changes, music tracks,
+recording, save games, any git remote or push (deploy is handled by the CEO).
+
+HARD RULES
+- Context hygiene: read your own js files with grep anchors and slices of at most
+  250 lines, never whole. No planning talk - use tools immediately.
+- RAM guard: one test process at a time, wait for its exit code, headless only,
+  no browser windows. Audio code must never open devices or browsers in tests.
+- Do not write anything outside this repo.
+
+VERIFY before commit - run every one and quote the real output:
+- node --check on every .js file (list them, including the new js/audio.js)
+- node tests\physics_test.js, node tests\r2_logic_test.js, node tests\r3_logic_test.js,
+  node tests\r4_pwa_test.js - all four must STILL pass (r4 catches precache drift:
+  add audio.js to the sw.js precache list!)
+- node tests\r5_feel_test.js - new plain-node test asserting: PALETTE constant exists
+  with at least 6 named colours; audio.js exports the 6 named events + toggleMute,
+  creates NO AudioContext at import time (import it plain-node and assert no throw
+  and no global use); index.html title is "Fort Rescue - retro cavern remake";
+  exit 0
+- static serve: python -m http.server 8123 in the repo, curl index.html for HTTP 200,
+  then kill that server process.
+
+GIT
+- Finish with: git add -A then git commit -m "FA-r5: C64 palette, sharp radar walls, SID-style WebAudio sounds with mute, title fix"
+The commit subject MUST start with FA-r5. Do not stop before that commit has landed.

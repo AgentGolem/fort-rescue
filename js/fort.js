@@ -3,7 +3,7 @@
 // doomsday device behind them. Pure data + math (no DOM) so the headless r3
 // test can drive the exact damage bookkeeping.
 
-import { TILE, T, FORT, FORT_STATE } from './config.js';
+import { TILE, T, FORT, FORT_STATE, PALETTE as P } from './config.js';
 
 // ---------------------------------------------------------------------------
 // construction: paint the plating over the finished cavern, carve the interior
@@ -106,13 +106,13 @@ export function damageDoor(g, d, weaponKind) {
   if (d.open) return false;
   const cfg = weaponKind === 'bomb' ? FORT.doorDmgBomb : FORT.doorDmgRocket;
   if (!doorsUnlocked(g) || cfg <= 0) {
-    addSpark(g, d.x, d.y, weaponKind === 'bomb' ? '#c8a2ff' : '#8fe3ff');
+    addSpark(g, d.x, d.y, weaponKind === 'bomb' ? P.shotBomb : P.shotRocket);
     if (!doorsUnlocked(g) && g.toast) g.toast('FORT LOCKED - RESCUE THE PRISONERS');
     return false;
   }
   d.hp -= cfg;
   d.hitFlash = 0.16;
-  addSpark(g, d.x, d.y, '#ffd08a');
+  addSpark(g, d.x, d.y, P.spark);
   if (d.hp > 0) {
     if (g.toast) g.toast(`DOOR ${d.maxHp - d.hp}/${d.maxHp} BOMBS`);
     return true;
@@ -129,12 +129,12 @@ export function damageDevice(g, v, weaponKind) {
   if (v.destroyed) return false;
   const cfg = weaponKind === 'bomb' ? FORT.deviceDmgBomb : FORT.deviceDmgRocket;
   if (cfg <= 0) {
-    addSpark(g, v.x, v.y, '#8fe3ff');
+    addSpark(g, v.x, v.y, P.shotRocket);
     return false;
   }
   v.hp -= cfg;
   v.hitFlash = 0.16;
-  addSpark(g, v.x, v.y, '#ffd08a');
+  addSpark(g, v.x, v.y, P.spark);
   if (v.hp > 0) {
     if (g.toast) g.toast(`DEVICE ${Math.ceil(v.hp / 2)}/${Math.ceil(v.maxHp / 2)} BOMBS`);
     return true;
@@ -201,7 +201,7 @@ export function doorsBlown(fort) {
   return fort.doors.some((d) => d.open);
 }
 
-export function addSpark(g, x, y, color = '#ffd08a') {
+export function addSpark(g, x, y, color = P.spark) {
   if (!g.fx) g.fx = [];
   g.fx.push({ x, y, t: 0.28, color });
   if (g.fx.length > 60) g.fx.shift();

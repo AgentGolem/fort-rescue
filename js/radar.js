@@ -1,8 +1,13 @@
 // Navatron radar panel: the whole cavern scaled down into the HUD strip.
 // A remake gets no fog of war - the full level map is shown, plus blips for
 // the copter, the enemies and the prisoners.
+//
+// FA-r5: the panel reads like an oscilloscope. The cavern mass is a dim green
+// fill and every wall edge is drawn as a bright solid 1px line in
+// PALETTE.radarWall, so the tunnels stay readable at 130 x 28 px. The panel
+// keeps the exact same size and position (RADAR in config.js).
 
-import { RADAR, TILE, ENEMY, PRISONER } from './config.js';
+import { RADAR, TILE, ENEMY, PRISONER, PALETTE as P } from './config.js';
 
 // static-ish bitmap: one byte per radar pixel, 1 = rock
 export function buildRadarMap(level, rw = RADAR.w, rh = RADAR.h) {
@@ -19,20 +24,37 @@ export function buildRadarMap(level, rw = RADAR.w, rh = RADAR.h) {
   return map;
 }
 
+// a rock pixel is a wall when one of its four neighbours is open air (or the
+// map edge). Those pixels become the crisp 1px outline of the cavern.
+function isWall(map, w, h, px, py) {
+  if (!map[py * w + px]) return false;
+  if (px === 0 || py === 0 || px === w - 1 || py === h - 1) return true;
+  return !map[py * w + px - 1] || !map[py * w + px + 1]
+    || !map[(py - 1) * w + px] || !map[(py + 1) * w + px];
+}
+
 export function drawNavatron(ctx, game, map) {
   const { x, y, w, h } = RADAR;
   const level = game.level;
   const sx = w / level.pxW;
   const sy = h / level.pxH;
 
-  ctx.fillStyle = '#07120c';
+  ctx.fillStyle = P.radarBg;
   ctx.fillRect(x, y, w, h);
 
   if (map) {
-    ctx.fillStyle = '#1d3b28';
+    // dim rock mass first...
+    ctx.fillStyle = P.radarFill;
     for (let py = 0; py < h; py++) {
       for (let px = 0; px < w; px++) {
         if (map[py * w + px]) ctx.fillRect(x + px, y + py, 1, 1);
+      }
+    }
+    // ...then the walls as bright solid 1px lines on top
+    ctx.fillStyle = P.radarWall;
+    for (let py = 0; py < h; py++) {
+      for (let px = 0; px < w; px++) {
+        if (isWall(map, w, h, px, py)) ctx.fillRect(x + px, y + py, 1, 1);
       }
     }
   }
@@ -46,23 +68,23 @@ export function drawNavatron(ctx, game, map) {
 
   // landing pad marker
   const pad = level.pad;
-  ctx.fillStyle = '#2f7a52';
+  ctx.fillStyle = P.blipPad;
   ctx.fillRect(x + pad.x * TILE * sx, y + pad.y * TILE * sy, Math.max(2, pad.w * TILE * sx), 1);
 
   if (game.enemies) {
     for (const p of game.enemies.prisoners) {
-      if (!p.rescued) blip(p.x, p.y, '#8fe3ff', 2);
+      if (!p.rescued) blip(p.x, p.y, P.blipPrisoner, 2);
     }
     for (const t of game.enemies.turrets) {
-      if (t.alive) blip(t.x, t.y, '#e2554a', 2);
+      if (t.alive) blip(t.x, t.y, P.blipTurret, 2);
     }
     for (const m of game.enemies.mines) {
-      if (m.alive) blip(m.x, m.y, '#f2a33e', 2);
+      if (m.alive) blip(m.x, m.y, P.blipMine, 2);
     }
   }
 
   // current viewport outline
-  ctx.strokeStyle = 'rgba(120,200,150,0.5)';
+  ctx.strokeStyle = P.radarView;
   ctx.lineWidth = 1;
   ctx.strokeRect(
     x + game.cam.x * sx, y + game.cam.y * sy,
@@ -70,8 +92,9 @@ export function drawNavatron(ctx, game, map) {
   );
 
   // copter blip last so it always stays visible
-  blip(game.chopper.x, game.chopper.y, '#eae4d8', 3);
+  blip(game.chopper.x, game.chopper.y, P.blipCopter, 3);
 
-  ctx.strokeStyle = '#3a5a45';
+  // panel border stays exactly where it was
+  ctx.strokeStyle = P.radarBorder;
   ctx.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
 }

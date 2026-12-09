@@ -22,6 +22,15 @@ import {
   weaponHitsEnemyCB,
 } from './enemies.js';
 import { fortWeaponHitCB, fortStatus, stepFx } from './fort.js';
+import { beamActive } from './enemies.js';
+// FA-r5: sound wiring only - every one of these is a hard no-op until the
+// first user gesture created an AudioContext, so the headless tests never
+// touch audio.
+import {
+  shotBlip, explosion, rescueChime, turretBeamHum,
+  destructionFanfare, rotorHum, stopRotor, stopAllLoops,
+} from './audio.js';
+import { PALETTE as P } from './config.js';
 
 export function createGame(levelId = 1) {
   const game = {
@@ -112,20 +121,52 @@ function losePilot(g, c) {
   g.state = 'dead';
   g.stateT = 0;
   g.toast(crashToast(c));
+  explosion();
   if (g.lives <= 0) {
     g.state = 'over';
     g.toast('GAME OVER');
+    stopAllLoops(); // the rotor hum ends with the run
   }
+}
+
+// FA-r5 audio helpers: cheap counters used to spot what a shot just destroyed
+function aliveRoster(g) {
+  let n = 0;
+  for (const t of g.enemies.turrets) if (t.alive) n += 1;
+  for (const m of g.enemies.mines) if (m.alive) n += 1;
+  return n;
+}
+
+function blownDoors(g) {
+  let n = 0;
+  for (const d of g.level.fort.doors) if (d.open) n += 1;
+  return n;
+}
+
+// is any hot turret beam inside the current viewport?
+function beamOnScreen(g) {
+  const pad = 24;
+  for (const t of g.enemies.turrets) {
+    if (!beamActive(t)) continue;
+    if (t.x < g.cam.x - pad || t.x > g.cam.x + g.cam.w + pad) continue;
+    if (t.y < g.cam.y - pad || t.y > g.cam.y + g.cam.h + pad) continue;
+    return true;
+  }
+  return false;
 }
 
 export function updateGame(g, input, dt) {
   g.stateT += dt;
   if (g.messageT > 0) g.messageT -= dt;
 
-  if (g.state === 'over') return;
+  if (g.state === 'over') {
+    stopAllLoops();
+    return;
+  }
 
   // ---- FA-r3 win screen: final score, ENTER restarts the whole run
   if (g.state === 'win') {
+    stopAllLoops();
     if (input.restart) resetRun(g);
     return;
   }
@@ -152,6 +193,7 @@ export function updateGame(g, input, dt) {
   }
 
   if (g.state === 'dead') {
+    stopRotor();
     if (g.stateT > 1.4) {
       g.state = 'play';
       g.stateT = 0;
@@ -170,6 +212,11 @@ export function updateGame(g, input, dt) {
 
   c.overDepot = overDepot(c, g.level);
   stepChopper(c, input, dt);
+
+  // FA-r5: the rotor hum loop follows the throttle (idle when off, louder and
+  // higher pitched while climbing). No-op until the first tap created a ctx.
+  rotorHum((input.up ? 1 : 0.35)
+    + ((input.left || input.right || input.down) ? 0.25 : 0));
   moveAndCollide(c, g.level, dt);
   updateLanded(c);
 
@@ -180,12 +227,18 @@ export function updateGame(g, input, dt) {
   }
   if (c.overDepot && !c.landed) g.toast('REFUELLING');
 
-  if (input.fire) fire(g.weapons, c, g.level);
+  if (input.fire) {
+    if (fire(g.weapons, c, g.level)) shotBlip();
+  }
 
   // enemies get first refusal on a projectile, then the fort doors / device
   const hitEnemy = weaponHitsEnemyCB(g);
   const hitFort = fortWeaponHitCB(g);
+  const aliveBefore = aliveRoster(g);
+  const doorsBefore = blownDoors(g);
   stepWeapons(g.weapons, g.level, dt, (w) => hitEnemy(w) || hitFort(w));
+  // something died or a door finally gave way -> one explosion per frame
+  if (aliveRoster(g) < aliveBefore || blownDoors(g) > doorsBefore) explosion();
   stepFx(g, dt);
 
   if (!c.alive) {
@@ -204,12 +257,17 @@ export function updateGame(g, input, dt) {
     g.radarT = 0.4;
   }
 
+  // FA-r5: soft beam hum, but only while a hot beam is actually on screen
+  turretBeamHum(beamOnScreen(g));
+
   // enemy / beam contact costs a pilot, exactly like a rock crash
   const hit = enemyContact(g, c);
   if (hit) destroy(c, hit);
 
   // slow contact on a prisoner rescues it
-  if (c.alive) rescueContact(g, c);
+  if (c.alive) {
+    if (rescueContact(g, c)) rescueChime();
+  }
 
   if (!c.alive) {
     losePilot(g, c);
@@ -221,6 +279,8 @@ export function updateGame(g, input, dt) {
   if (dev.destroyed && g.state === 'play') {
     g.bonus = FORT.levelBonus;
     g.score += FORT.levelBonus;
+    destructionFanfare(); // doomsday device gone: three ascending notes
+    stopAllLoops();
     stepFx(g, dt);
     if (g.levelId >= LEVEL_COUNT) {
       g.state = 'win';
@@ -247,14 +307,14 @@ export function drawGame(ctx, g) {
   drawFx(ctx, g.fx, g.cam);
 
   if (g.messageT > 0) {
-    ctx.fillStyle = '#f2c14e';
+    ctx.fillStyle = P.toast;
     ctx.font = '13px "Courier New", monospace';
     ctx.textBaseline = 'top';
     ctx.fillText(g.message, g.cam.w / 2 - ctx.measureText(g.message).width / 2, 12);
   }
 
   const center = (lines) => {
-    ctx.fillStyle = 'rgba(7,18,12,0.62)';
+    ctx.fillStyle = P.overlayBg;
     ctx.fillRect(0, g.cam.h / 2 - 40, g.cam.w, 80);
     let y = g.cam.h / 2 - 14;
     for (const [text, color, font] of lines) {
@@ -268,24 +328,24 @@ export function drawGame(ctx, g) {
 
   if (g.state === 'over') {
     center([
-      ['GAME OVER', '#e2554a', 'bold 26px "Courier New", monospace'],
-      [`FINAL SCORE ${g.score}`, '#f2c14e', '13px "Courier New", monospace'],
+      ['GAME OVER', P.textRed, 'bold 26px "Courier New", monospace'],
+      [`FINAL SCORE ${g.score}`, P.textYellow, '13px "Courier New", monospace'],
     ]);
   }
 
   // FA-r3: the FA-r2 win stub is replaced by the real objective chain
   if (g.state === 'complete') {
     center([
-      [`LEVEL ${g.levelId} COMPLETE  +${FORT.levelBonus}`, '#49d08a', 'bold 24px "Courier New", monospace'],
-      [`SCORE ${g.score}  -  LOADING CAVERN ${g.levelId + 1}`, '#f2c14e', '13px "Courier New", monospace'],
+      [`LEVEL ${g.levelId} COMPLETE  +${FORT.levelBonus}`, P.textGreen, 'bold 24px "Courier New", monospace'],
+      [`SCORE ${g.score}  -  LOADING CAVERN ${g.levelId + 1}`, P.textYellow, '13px "Courier New", monospace'],
     ]);
   }
 
   if (g.state === 'win') {
     center([
-      ['FORT APOCALYPSE ENDED', '#49d08a', 'bold 24px "Courier New", monospace'],
-      [`GAME OVER - WINNERS SCORE ${g.score}`, '#f2c14e', '14px "Courier New", monospace'],
-      ['PRESS ENTER TO RESTART', '#8fe3ff', '13px "Courier New", monospace'],
+      ['FORT APOCALYPSE ENDED', P.textGreen, 'bold 24px "Courier New", monospace'],
+      [`GAME OVER - WINNERS SCORE ${g.score}`, P.textYellow, '14px "Courier New", monospace'],
+      ['PRESS ENTER TO RESTART', P.textCyan, '13px "Courier New", monospace'],
     ]);
   }
   ctx.restore();
