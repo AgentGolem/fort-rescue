@@ -1,0 +1,40 @@
+MISSION: FA-r7 — aiming model "look left / front / right" like the 1982 original.
+Repo: C:/Users/Golem/_Hermes/projects/fort-apocalypse (master). Node only. NO git remote, NO push — deploy is handled by the CEO. Commit locally with message starting "FA-r7:".
+
+RULES OF ENGAGEMENT
+- Change ONLY what is listed below. All 6 existing test suites must stay green.
+- Headless tests only. Never open a browser window. Run one test process at a time (18GB RAM box).
+- Read reference/ (C64 6502 disassembly) if you want, but NEVER copy code from it and NEVER commit anything under reference/.
+
+SPEC — derived automatic view state (user decision, no manual key):
+1. The chopper's VIEW is derived from flight state every frame, three states:
+   FACING.LEFT, FACING.FRONT, FACING.RIGHT (extend config.js FACING enum as needed).
+   - FRONT while turning: horizontal velocity opposes the nose direction, OR within
+     0.35 s after the nose flipped (edge timer on nose change). This is the "looking
+     toward the player" state.
+   - Otherwise: nose direction (LEFT or RIGHT).
+2. Remove the manual toggle entirely: no KeyQ handler, no "FRONT / SIDE" touch button,
+   no toggle edge in input.js/game.js (game.js ~line 210 c.mode flip must go).
+   Touch: replace the mode button with a small non-interactive indicator showing the
+   current view (L / DOWN / R). Keyboard help text updated accordingly.
+3. weapons.js fire(store, c, level) — everything spawns from the CENTER:
+   - LEFT/RIGHT view: interceptor at (c.x, c.y), vx = +/-speed, vy = 0 (was spawning
+     off the nose side; now center).
+   - FRONT view: bomb at (c.x, c.y + C.h/2 + 2), vx = 0 exactly (drop speed
+     inheritance removed), existing accel/crater behaviour unchanged.
+   Cooldowns and WEAPONS table untouched.
+4. render.js: cockpit/nose graphic reflects the VIEW state, not just motion:
+   FRONT draws the nose pitched toward camera (small downward-facing visor cue is fine),
+   LEFT/RIGHT show the nose that way. HUD shows view letter (L / v / R).
+5. sw.js: bump cache 'fort-v3' -> 'fort-v4' (keep old-cache cleanup pattern).
+
+NEW GATE tests/r7_aim_test.js (headless, node only):
+  a) steady flight right, fire -> interceptor vx>0 and spawn x == c.x (center, tol 1px).
+  b) simulate turn (velocity opposite nose), fire -> kind bomb, vx == 0, spawn x == c.x.
+  c) source scan: no 'KeyQ' in js/input.js, no mode button in touch control source.
+  d) view derivation: nose flip sets FRONT for ~0.35s window (drive stepChopper directly).
+Gates: physics, r2, r3, r4, r5, r6 suites all exit 0 afterwards. If an old suite asserted
+the removed toggle, adapt it minimally and say so in the commit body.
+
+DELIVERABLE: one local commit "FA-r7: auto view left/front/right, shots from center" +
+the new test file. Print a summary line "FA-R7-DONE <hash>" at the end.
