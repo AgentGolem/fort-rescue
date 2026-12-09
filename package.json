@@ -1,0 +1,10 @@
+{
+  "name": "fort-apocalypse",
+  "private": true,
+  "type": "module",
+  "description": "Clean-room browser remake of Fort Apocalypse (1982). No dependencies.",
+  "scripts": {
+    "test": "node tests/physics_test.js",
+    "serve": "python -m http.server 8123"
+  }
+}

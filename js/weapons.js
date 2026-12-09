@@ -1,0 +1,77 @@
+// Weapons. 'sideways' fires a fast, weak horizontal interceptor along the
+// nose direction; 'front' drops a slow, heavy plasma bomb downward.
+
+import { WEAPONS, TILE, FACING, CHOPPER as C } from './config.js';
+
+export function createWeaponStore() {
+  return { list: [], nextId: 1 };
+}
+
+export function fire(store, c, level) {
+  if (!c.alive || c.cooldown > 0) return null;
+
+  let w;
+  if (c.mode === FACING.FRONT) {
+    const s = WEAPONS.bomb;
+    w = {
+      kind: 'bomb',
+      x: c.x,
+      y: c.y + C.h / 2 + 2,
+      vx: c.vx * 0.4,
+      vy: s.speed,
+      life: s.life,
+      dmg: s.dmg,
+    };
+    c.cooldown = s.cool;
+  } else {
+    const s = WEAPONS.interceptor;
+    const dir = Math.cos(c.facing) >= 0 ? 1 : -1;
+    w = {
+      kind: 'interceptor',
+      x: c.x + dir * (C.w / 2 + 2),
+      y: c.y,
+      vx: dir * s.speed,
+      vy: 0,
+      life: s.life,
+      dmg: s.dmg,
+    };
+    c.cooldown = s.cool;
+  }
+  w.id = store.nextId++;
+  store.list.push(w);
+  return w;
+}
+
+export function stepWeapons(store, level, dt) {
+  const alive = [];
+  for (const w of store.list) {
+    w.life -= dt;
+    if (w.kind === 'bomb') w.vy = Math.min(w.vy + WEAPONS.bomb.accel * dt, 340);
+    w.x += w.vx * dt;
+    w.y += w.vy * dt;
+
+    if (w.life <= 0) continue;
+    const tx = Math.floor(w.x / TILE);
+    const ty = Math.floor(w.y / TILE);
+    const hit = level.solid(tx, ty);
+    if (hit) {
+      if (w.kind === 'bomb') crater(level, tx, ty, 2); // strong
+      continue;                                        // interceptor: vanishes
+    }
+    if (w.x < 0 || w.y < 0 || w.x > level.pxW || w.y > level.pxH) continue;
+    alive.push(w);
+  }
+  store.list = alive;
+  return store.list;
+}
+
+// plasma bomb punches a small hole in the rock
+function crater(level, cx, cy, r) {
+  for (let y = cy - r; y <= cy + r; y++) {
+    for (let x = cx - r; x <= cx + r; x++) {
+      if (x <= 0 || y <= 0 || x >= level.w - 1 || y >= level.h - 1) continue;
+      const dx = x - cx, dy = y - cy;
+      if (dx * dx + dy * dy <= r * r && level.at(x, y) === T.ROCK) level.set(x, y, T.EMPTY);
+    }
+  }
+}

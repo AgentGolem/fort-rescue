@@ -1,0 +1,34 @@
+// Entry point: canvas setup, fixed timestep loop, input wiring.
+
+import { VIEW } from './config.js';
+import { createGame, updateGame, drawGame } from './game.js';
+import { createInput } from './input.js';
+
+const canvas = document.getElementById('game');
+canvas.width = VIEW.w;
+canvas.height = VIEW.h;
+const ctx = canvas.getContext('2d');
+
+const game = createGame();
+const input = createInput(document.getElementById('wrap'));
+
+const STEP = 1 / 60;
+let acc = 0;
+let last = performance.now();
+
+function frame(now) {
+  let dt = (now - last) / 1000;
+  last = now;
+  if (dt > 0.25) dt = 0.25; // tab was in the background
+  acc += dt;
+
+  while (acc >= STEP) {
+    updateGame(game, input.snapshot(), STEP);
+    acc -= STEP;
+  }
+
+  drawGame(ctx, game);
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);

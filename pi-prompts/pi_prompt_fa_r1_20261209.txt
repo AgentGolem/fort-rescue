@@ -1,0 +1,59 @@
+WORK ORDER - fort-apocalypse - ROUND FA-r1 (browser core spike)
+
+Working directory (repo root): C:\Users\Golem\_Hermes\projects\fort-apocalypse
+
+WHAT THIS PROJECT IS
+A clean-room browser remake of the 1982 game Fort Apocalypse (Synapse): a side-view
+"rocket copter" flying through a underground cavern that scrolls in all four
+directions. The original Atari 6502 source is in reference\FortApocalypse-src\
+(files fort.s, fort1.s to fort8.s, README.md) PURELY as study material: read it to
+understand chopper physics, fuel drain and weapons behaviour. Do NOT copy or
+translate any 6502 code into the game - the game must be original JavaScript.
+
+SCOPE OF THIS ROUND - one playable core spike ONLY:
+1) index.html plus js\*.js in vanilla JavaScript, canvas 2D, ES modules. No
+   frameworks, no npm dependencies.
+2) One hardcoded cavern level: a tile grid about 200 x 60 tiles with rock walls,
+   open corridors, exactly one landing pad and one fuel depot tile.
+3) Rocket-copter physics: thrust up/down/left/right with inertia and a slight
+   sink rate. The facing direction takes time to reverse (visible turn delay -
+   this is the signature mechanic of the game). Keyboard: WASD and arrows move,
+   F or SPACE fires, one key toggles facing front versus facing sideways.
+4) Weapons: facing sideways fires a horizontal interceptor rocket (fast, weak).
+   Facing front drops a plasma bomb downward (slow, strong).
+5) Camera follows the copter and scrolls in all four directions, clamped at the
+   level borders.
+6) Collisions: hitting rock with speed destroys the copter, crawling onto rock
+   is safe. Respawn at the last landing pad you touched.
+7) Fuel drains while flying, hovering over the fuel depot refills it. Fuel at
+   zero destroys the copter.
+8) HUD strip: fuel bar, 3 lives, score placeholder.
+9) Touch controls: on-screen d-pad plus fire button, only shown for touch
+   devices.
+
+NOT in this round (do not implement): Navatron radar, hyper-chambers, prisoners,
+ALL enemies, sound, original level data, more levels.
+
+HARD RULES
+- Context hygiene: NEVER read the reference .s files whole - sample them with
+  grep (for example: grep -n CHOPPER fort3.s) and read slices of at most 250
+  lines. No planning talk - use tools immediately.
+- RAM guard: run only one test process at a time, wait for its exit code before
+  the next run, never open real browser windows - headless checks only.
+- Do not write anything outside this repo.
+
+VERIFY before commit - run every one of these and quote the real output in your
+final report:
+- node --check on every .js file (list the files checked)
+- node tests\physics_test.js - plain node, no dependencies; it must assert the
+  turn delay, the fuel drain and the camera clamp and must exit 0
+- static serve: start python -m http.server 8123 in the repo, then
+  curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8123/index.html
+  must print 200, afterwards kill the server process.
+
+GIT (first round in this repo)
+- git init, then set git config user.name CEO and user.email ceo@hermes.local
+  (local, not global).
+- Create .gitignore containing exactly the line: reference/
+- Finish with: git add -A then git commit -m "FA-r1: playable core spike - chopper physics, cavern level, 4-way scroll, two weapons, fuel, HUD, touch"
+The commit subject MUST start with FA-r1. Do not stop before that commit has landed.
