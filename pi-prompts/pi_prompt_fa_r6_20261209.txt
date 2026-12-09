@@ -1,0 +1,50 @@
+WORK ORDER - fort-apocalypse - ROUND FA-r6 (fuel balance only - human playability fix)
+
+Repo root: C:\Users\Golem\_Hermes\projects\fort-apocalypse
+
+Context: FA-r1..r5 committed (HEAD 9408ac1). Measured playability defect: the fuel
+depot sits at tile x=132 (level.js line ~82) while spawn is tile x=10 - about 1950 px
+plus a descent away. With startFuel 100, fuelDrain 4.6/s and fuelDrainThrust 2.4/s a
+full tank buys only ~14 s of flight, so a human cannot reach the depot and get back.
+Fix the NUMBERS and prove reachability with a REAL flight simulation test.
+
+SCOPE - change exactly these constants in js/config.js:
+  startFuel:      100 -> 130
+  fuelDrain:      4.6 -> 3.0
+  fuelDrainThrust: 2.4 -> 1.5
+  refuelRate:      26 -> 30
+Nothing else: no palette, audio, level, enemy, layout or UI changes. Bump the sw.js
+cache name from fort-v2 to fort-v3 (the r4 precache test must still pass).
+
+NEW GATE - tests/r6_balance_test.js (plain node, no browser):
+Using the real exported functions (createLevel + createChopper + stepChopper from
+chopper.js, same imports physics_test.js uses), simulate with dt = 1/60:
+ 1) FLIGHT CONTROLLER (write a dumb bang-bang controller inside the test): thrust so
+    the chopper steers toward the depot hover point (depot.x + 2 tiles, ~4 tiles
+    above depot top), keeping horizontal velocity under ~170 px/s; this must be a
+    plausible human-like flight, not a teleport or forced position write.
+ 2) ASSERT the chopper reaches the overDepot zone with fuel > 5 remaining
+    (no crash: c.crash === null until arrival).
+ 3) ASSERT hovering over the depot refuels from the arrival fuel back to
+    startFuel within 12 simulated seconds.
+ 4) ASSERT the chopper can then fly back to the landing pad and land with
+    fuel > 10 remaining.
+Exit 0 with a printed summary line "FA-r6 balance test: OK" plus the four numbers
+(outward fuel on arrival, refuel seconds, return fuel on landing).
+
+HARD RULES
+- Context hygiene: read your own js files with grep anchors and slices of at most
+  250 lines, never whole. No planning talk - use tools immediately.
+- RAM guard: one test process at a time, wait for its exit, headless only.
+- Do not write anything outside this repo.
+
+VERIFY before commit - run every one and quote the real output:
+- node --check on every .js file
+- node tests\physics_test.js, tests\r2_logic_test.js, tests\r3_logic_test.js,
+  tests\r4_pwa_test.js, tests\r5_feel_test.js - all five must still pass
+- node tests\r6_balance_test.js - exit 0
+- node one-liner printing the four changed constants from config.js after the change.
+
+GIT
+- Finish with: git add -A then git commit -m "FA-r6: fuel balance - depot reachable, refuel faster"
+The commit subject MUST start with FA-r6. Do not stop before that commit has landed.

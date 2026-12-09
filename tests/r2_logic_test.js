@@ -279,7 +279,8 @@ function testWeaponPathAndGameLoop() {
   return 'weapon -> enemy hit path, game loop integration';
 }
 
-const CHOPPER_MAX = 100;
+// FA-r6: read the tank size from config instead of a copy of the old number
+const CHOPPER_MAX = C.startFuel;
 
 const results = [
   testBeamCycle(),

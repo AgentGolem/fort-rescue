@@ -32,10 +32,10 @@ export const CHOPPER = {
   // signature mechanic: the nose needs time to swing around
   turnRate: Math.PI / 0.62, // rad/s -> ~0.62 s for a full 180 flip
   maxLives: 3,
-  startFuel: 100,
-  fuelDrain: 4.6,     // per second while airborne
-  fuelDrainThrust: 2.4, // extra per second while thrusting
-  refuelRate: 26,     // per second while over the depot
+  startFuel: 130,
+  fuelDrain: 3.0,     // per second while airborne
+  fuelDrainThrust: 1.5, // extra per second while thrusting
+  refuelRate: 30,     // per second while over the depot
   safeTouchSpeed: 78, // px/s: at or below this, touching rock is a safe crawl
 };
 
