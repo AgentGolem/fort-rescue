@@ -77,10 +77,10 @@ export function moveAndCollide(c, level, dt) {
     c.onPad = res.support === T.PAD;
   }
 
-  // touching rock: fast = destroyed, slow = safe crawl
-  const hitRock =
-    (res.hitX && touchesRock(c, level)) || (res.hitY && res.support === T.ROCK);
-  if (hitRock && res.impact > C.safeTouchSpeed) {
+  // touching rock or fort plating: fast = destroyed, slow = safe crawl
+  const hitSolid =
+    (res.hitX && touchesHazard(c, level)) || (res.hitY && isHazard(res.support));
+  if (hitSolid && res.impact > C.safeTouchSpeed) {
     destroy(c, 'rock');
   }
 
@@ -101,7 +101,12 @@ export function moveAndCollide(c, level, dt) {
   return res;
 }
 
-function touchesRock(c, level) {
+// rock, fort plating and big fort doors all cut a fast copter down
+function isHazard(t) {
+  return t === T.ROCK || t === T.FORT || t === T.DOOR;
+}
+
+function touchesHazard(c, level) {
   const b = box(c);
   const tx0 = Math.floor(b.x0 / TILE);
   const tx1 = Math.floor((b.x1 - 1) / TILE);
@@ -109,7 +114,7 @@ function touchesRock(c, level) {
   const ty1 = Math.floor((b.y1 - 1) / TILE);
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
-      if (level.at(tx, ty) === T.ROCK) return true;
+      if (isHazard(level.at(tx, ty))) return true;
     }
   }
   return false;

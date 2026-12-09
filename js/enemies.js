@@ -137,10 +137,21 @@ function pickSpread(spots, want, taken, rng, minGap) {
 
 export function placeRoster(level, seed = 0xfa22) {
   const rng = makeRng(seed);
-  const safe = (s) => farFromSpawn(level, s[0], s[1]);
+  // FA-r3: every level names its own roster size; level 1 keeps the FA-r2
+  // numbers from config, so nothing that existed before changes.
+  const spec = level.roster || {
+    prisoners: PRISONER.count,
+    turrets: ENEMY.turret.count,
+    mines: ENEMY.mine.count,
+  };
+  // nothing may be placed inside the fort: its interior is sealed until the
+  // doors are blown, so a prisoner in there could never be rescued
+  const safe = (s) =>
+    farFromSpawn(level, s[0], s[1]) &&
+    !(level.inFortTile && level.inFortTile(s[0], s[1]));
 
   const prisoners = pickSpread(
-    floorSpots(level).filter(safe), PRISONER.count, [], rng, PRISONER.minGapTiles,
+    floorSpots(level).filter(safe), spec.prisoners, [], rng, PRISONER.minGapTiles,
   ).map(([tx, ty]) => createPrisoner(tx, ty));
 
   const used = prisoners.map((p) => [p.tx, p.ty]);
@@ -153,7 +164,7 @@ export function placeRoster(level, seed = 0xfa22) {
     turrets.push(createTurret(ceilPick[0][0], ceilPick[0][1], 'ceiling'));
     used.push(ceilPick[0]);
   }
-  const need = ENEMY.turret.count - turrets.length;
+  const need = spec.turrets - turrets.length;
   const floorPick = pickSpread(floors, need, used, rng, 10);
   for (const [tx, ty] of floorPick) {
     turrets.push(createTurret(tx, ty, 'floor'));
@@ -163,7 +174,7 @@ export function placeRoster(level, seed = 0xfa22) {
   const mines = openSpots(level, 2)
     .filter((s) => safe(s) && Math.hypot(s[2] - 1, 0) >= 0)
     .map((s) => [s[0], s[1]]);
-  const minePicks = pickSpread(mines, ENEMY.mine.count, used, rng, 12);
+  const minePicks = pickSpread(mines, spec.mines, used, rng, 12);
   const mineList = minePicks.map(([tx, ty]) =>
     createMine(tx * TILE + TILE / 2, ty * TILE + TILE / 2, rng));
 
@@ -314,6 +325,7 @@ export function enemyContact(g, c) {
 // ---------------------------------------------------------------------------
 
 export function rescueContact(g, c) {
+  const total = g.prisonersTotal || PRISONER.count; // FA-r3: level 2 holds five
   for (const p of g.enemies.prisoners) {
     if (p.rescued) continue;
     if (!rectsOverlap(box(c), prisonerBox(p))) continue;
@@ -321,11 +333,11 @@ export function rescueContact(g, c) {
     p.rescued = true;
     g.rescued += 1;
     g.score += SCORE.prisoner;
-    if (g.rescued >= PRISONER.count) {
+    if (g.rescued >= total) {
       g.won = true;
       g.toast(`ALL PRISONERS RESCUED +${SCORE.prisoner}`);
     } else {
-      g.toast(`RESCUED ${g.rescued}/${PRISONER.count} +${SCORE.prisoner}`);
+      g.toast(`RESCUED ${g.rescued}/${total} +${SCORE.prisoner}`);
     }
     return true;
   }

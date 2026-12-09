@@ -4,6 +4,7 @@
 
 import { TILE, T, CHOPPER as C, ENEMY, PRISONER } from './config.js';
 import { beamRect, prisonerBox, turretBox } from './enemies.js';
+import { deviceBox, doorBox } from './fort.js';
 
 const ROCK_A = '#3b2f2a';
 const ROCK_B = '#4a3a32';
@@ -41,6 +42,17 @@ export function drawWorld(ctx, level, cam, c, weapons, enemies) {
         ctx.fillRect(sx, sy, TILE, TILE);
         ctx.fillStyle = '#f2c14e';
         ctx.fillRect(sx + 2, sy + 2, TILE - 4, TILE - 4);
+      } else if (t === T.FORT) {
+        // fort plating: riveted steel, clearly not rock
+        ctx.fillStyle = (tx + ty) % 2 === 0 ? '#5a6068' : '#4b5158';
+        ctx.fillRect(sx, sy, TILE, TILE);
+        ctx.fillStyle = '#6d747d';
+        ctx.fillRect(sx, sy, TILE, 2);
+        ctx.fillStyle = '#31363c';
+        ctx.fillRect(sx + 2, sy + 6, 2, 2);
+        ctx.fillRect(sx + TILE - 4, sy + TILE - 8, 2, 2);
+      } else if (t === T.DOOR) {
+        drawDoorTile(ctx, sx, sy, tx, ty, level);
       }
     }
   }
@@ -70,8 +82,111 @@ export function drawWorld(ctx, level, cam, c, weapons, enemies) {
   }
 
   if (enemies) drawEnemies(ctx, level, cam, enemies);
+  if (level.fort) drawFort(ctx, level, cam);
 
   drawChopper(ctx, c, cam);
+}
+
+// ---- FA-r3 fort: doors, doomsday device, impact sparks ----------------------
+
+function drawDoorTile(ctx, sx, sy, tx, ty, level) {
+  const fort = level.fort;
+  const d = fort.doors.find(
+    (o) => tx >= o.tx && tx < o.tx + o.tw && ty >= o.ty && ty < o.ty + o.th,
+  );
+  const hurt = d ? 1 - d.hp / d.maxHp : 0;
+  ctx.fillStyle = d && d.hitFlash > 0 ? '#c98f6a' : '#7b4a2e';
+  ctx.fillRect(sx, sy, TILE, TILE);
+  ctx.fillStyle = '#8f5a38';
+  ctx.fillRect(sx + 1, sy + 1, TILE - 2, TILE - 2);
+  // hazard stripes read as a door, damage darkens them
+  ctx.fillStyle = hurt > 0.5 ? '#3a2418' : '#c9873a';
+  for (let i = 0; i < TILE; i += 6) ctx.fillRect(sx + i, sy + i % 4, 3, TILE - (i % 4));
+  ctx.fillStyle = '#2a1a12';
+  ctx.fillRect(sx, sy, 1, TILE);
+}
+
+function drawFort(ctx, level, cam) {
+  const fort = level.fort;
+
+  for (const d of fort.doors) {
+    if (d.hitFlash > 0) d.hitFlash -= 1 / 60;
+    const b = doorBox(d);
+    const x = b.x0 - cam.x;
+    const y = b.y0 - cam.y;
+    if (d.open) {
+      // the blown doorway: a dark shaft with a scorched lip
+      ctx.fillStyle = 'rgba(20,16,14,0.55)';
+      ctx.fillRect(x, y, b.x1 - b.x0, b.y1 - b.y0);
+      ctx.fillStyle = '#5a3a26';
+      ctx.fillRect(x, y, b.x1 - b.x0, 3);
+      continue;
+    }
+    // bomb pips above the door: how many plasma bombs are still missing
+    const pw = 7;
+    const px = x + (b.x1 - b.x0) / 2 - d.maxHp * pw / 2;
+    for (let i = 0; i < d.maxHp; i++) {
+      ctx.fillStyle = i < d.hp ? '#f2c14e' : '#3a3a44';
+      ctx.fillRect(px + i * pw, y - 8, pw - 2, 4);
+    }
+    if (d.hp < d.maxHp) {
+      ctx.fillStyle = 'rgba(255,150,90,0.5)';
+      ctx.fillRect(x, y, b.x1 - b.x0, 2);
+    }
+  }
+
+  const v = fort.device;
+  const b = deviceBox(v);
+  const x = b.x0 - cam.x;
+  const y = b.y0 - cam.y;
+  if (v.hitFlash > 0) v.hitFlash -= 1 / 60;
+  v.pulse += 0.06;
+  if (v.destroyed) {
+    ctx.fillStyle = '#2b2f33';
+    ctx.fillRect(x + 4, y + b.y1 - b.y0 - 14, b.x1 - b.x0 - 8, 14);
+    ctx.fillStyle = '#3a3f45';
+    ctx.fillRect(x + 10, y + b.y1 - b.y0 - 22, 8, 8);
+    return;
+  }
+  const pulse = 0.5 + 0.5 * Math.sin(v.pulse);
+  // pulsing reactor column with a glow that breathes
+  ctx.fillStyle = `rgba(120,220,255,${0.10 + 0.12 * pulse})`;
+  ctx.fillRect(x - 8, y - 8, b.x1 - b.x0 + 16, b.y1 - b.y0 + 16);
+  ctx.fillStyle = v.hitFlash > 0 ? '#ffe8d0' : '#243038';
+  ctx.fillRect(x, y, b.x1 - b.x0, b.y1 - b.y0);
+  const g2 = 0.35 + 0.55 * pulse;
+  ctx.fillStyle = `rgba(${Math.round(120 + 100 * pulse)},230,255,${g2})`;
+  ctx.fillRect(x + 6, y + 6, b.x1 - b.x0 - 12, b.y1 - b.y0 - 12);
+  ctx.fillStyle = '#0d1418';
+  for (let i = 0; i < v.maxHp; i += 2) {
+    ctx.fillRect(x + 8 + i * 8, y + b.y1 - b.y0 - 10, 6, 4);
+  }
+  for (let i = 0; i < v.maxHp / 2; i++) {
+    ctx.fillStyle = i * 2 < v.hp ? '#f2c14e' : '#3a3a44';
+    ctx.fillRect(x + 8 + i * 8, y + b.y1 - b.y0 - 10, 6, 4);
+  }
+  ctx.strokeStyle = `rgba(160,240,255,${0.4 + 0.4 * pulse})`;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 1, y + 1, b.x1 - b.x0 - 2, b.y1 - b.y0 - 2);
+}
+
+export function drawFx(ctx, fx, cam) {
+  if (!fx) return;
+  for (const s of fx) {
+    const k = Math.max(0, s.t / 0.28);
+    const r = 4 + (1 - k) * 12;
+    ctx.strokeStyle = s.color;
+    ctx.globalAlpha = k;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + k * 2;
+      ctx.beginPath();
+      ctx.moveTo(s.x - cam.x, s.y - cam.y);
+      ctx.lineTo(s.x - cam.x + Math.cos(a) * r, s.y - cam.y + Math.sin(a) * r);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 // ---- FA-r2 roster -----------------------------------------------------------

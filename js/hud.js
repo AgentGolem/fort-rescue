@@ -1,8 +1,9 @@
 // HUD strip drawn at the top of the canvas: fuel bar, pilots, navatron radar,
 // facing mode, score and the prisoner rescue counter.
 
-import { HUD_H, CHOPPER as C, PRISONER, RADAR } from './config.js';
+import { HUD_H, CHOPPER as C, PRISONER, RADAR, FORT_STATE } from './config.js';
 import { drawNavatron } from './radar.js';
+import { fortStatus } from './fort.js';
 
 export function drawHud(ctx, game) {
   const w = game.cam.w;
@@ -47,12 +48,23 @@ export function drawHud(ctx, game) {
   ctx.fillStyle = game.chopper.mode === 'front' ? '#c8a2ff' : '#8fe3ff';
   ctx.fillText(game.chopper.mode === 'front' ? 'FRONT' : 'SIDE', w - 234, HUD_H / 2);
 
-  // rescued prisoners
+  // rescued prisoners (FA-r3: cavern 2 holds five, cavern 1 still four)
+  const total = game.prisonersTotal || PRISONER.count;
   ctx.fillStyle = '#8a8a95';
   ctx.fillText('RESCUED', w - 96, HUD_H / 2);
-  ctx.fillStyle = game.rescued >= PRISONER.count ? '#49d08a' : '#d9d2c5';
-  ctx.fillText(`${game.rescued}/${PRISONER.count}`, w - 42, HUD_H / 2);
+  ctx.fillStyle = game.rescued >= total ? '#49d08a' : '#d9d2c5';
+  ctx.fillText(`${game.rescued}/${total}`, w - 42, HUD_H / 2);
 
   // navatron radar panel: whole cavern, copter / enemy / prisoner blips
   drawNavatron(ctx, game, game.radarMap);
+
+  // FA-r3 fort status, tucking in right beside the (untouched) radar panel:
+  // LOCKED until the doors are blown, OPEN once one is, BOOM after the device
+  const st = fortStatus(game);
+  ctx.font = '9px "Courier New", monospace';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = st === FORT_STATE.BOOM ? '#49d08a'
+    : st === FORT_STATE.OPEN ? '#f2c14e' : '#8a8a95';
+  const fortText = `FORT ${st}`;
+  ctx.fillText(fortText, RADAR.x - 4 - ctx.measureText(fortText).width, HUD_H - 7);
 }

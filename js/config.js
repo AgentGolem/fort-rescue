@@ -11,6 +11,8 @@ export const T = {
   ROCK: 1,
   PAD: 2,     // landing pad tile (solid, but safe to touch down on)
   DEPOT: 3,   // fuel depot tile (solid, refuels while hovering above)
+  FORT: 4,    // fort plating: never cratered by a plasma bomb, never carved
+  DOOR: 5,    // big fort door tile (solid, damaged only by plasma bombs)
 };
 
 export const VIEW = { w: 800, h: 480 };
@@ -94,3 +96,38 @@ export const SCORE = {
 
 // navatron overview panel inside the HUD strip
 export const RADAR = { x: 400, y: 3, w: 130, h: 28 };
+
+// ---------------------------------------------------------------------------
+// FA-r3: the fort, its two big doors, the doomsday device, the two-level run
+// ---------------------------------------------------------------------------
+
+// Doors count hp in whole bomb units (4 bombs per door). The device counts in
+// half-bomb units so a rocket's half damage stays an exact integer instead of
+// rounding down to zero on every hit.
+export const FORT = {
+  doorCount: 2,          // two big doors per fort
+  doorHp: 4,             // in bomb units: 4 plasma bombs per door
+  doorDmgBomb: 1,
+  doorDmgRocket: 0,      // rockets bounce off the door armour, no damage
+  doorW: 4,              // door size in tiles
+  doorH: 8,
+  deviceHp: 12,          // half-bomb units => 6 plasma bombs
+  deviceDmgBomb: 2,
+  deviceDmgRocket: 1,    // rockets do half damage, rounded down to 1 unit
+  deviceW: 8,            // big pulsing sprite, in tiles
+  deviceH: 6,
+  levelBonus: 2000,      // score bonus for destroying the device
+  completeDelay: 3,      // seconds of LEVEL COMPLETE before the next cavern
+};
+
+// the whole run: level 1 then level 2, both hand-made, no random maps
+export const LEVEL_COUNT = 2;
+
+// roster size per level (level 1 keeps the FA-r2 numbers)
+export const LEVELS = [
+  { id: 1, prisoners: 4, turrets: 2, mines: 3 },
+  { id: 2, prisoners: 5, turrets: 3, mines: 4 },
+];
+
+// HUD fort readout next to the navatron
+export const FORT_STATE = { LOCKED: 'LOCKED', OPEN: 'OPEN', BOOM: 'BOOM' };

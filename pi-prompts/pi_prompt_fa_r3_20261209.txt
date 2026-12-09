@@ -1,0 +1,51 @@
+WORK ORDER - fort-apocalypse - ROUND FA-r3 (finish the game loop: fort + doomsday device + 2 levels)
+
+Repo root: C:\Users\Golem\_Hermes\projects\fort-apocalypse
+
+Already committed and tested (FA-r1 2a53c93 physics/cavern/weapons/fuel, FA-r2 88105e7
+radar, 4 prisoners, laser turrets, drifting mines, score, win stub at 4/4). HANDS OFF
+all FA-r1 and FA-r2 behaviour - every existing test must keep passing. Replace the
+FA-r2 "win stub" overlay with the real objective chain below.
+
+ADD THIS ROUND:
+1) The FORT: a fortified block built into the cavern map (right half of level 1) with
+   TWO big doors. Doors are indestructible until all 4 prisoners of the level are
+   rescued (before that, weapons bounce off with a spark). Each door takes 4 plasma
+   bombs (rockets do 0 damage to doors).
+2) Inside the fort: the DOOMSDAY DEVICE (big pulsing sprite). It takes 6 plasma
+   bombs to destroy. Rockets do half damage (round down).
+3) Destroying the device ends the level: LEVEL COMPLETE overlay with score bonus
+   +2000, then load LEVEL 2 after 3 seconds.
+4) LEVEL 2: a second hand-made cavern map (different layout, define it as a fixed
+   data array - NO random generation). It has 5 prisoners, 3 turrets, 4 mines and a
+   second fort with its own 2 doors + device. Same rules.
+5) Destroying the level 2 device = GAME OVER WIN: final score + press-ENTER-to-restart
+   overlay; restart returns to level 1 with fresh state, score 0.
+6) HUD extension: small FORT status text near the radar: LOCKED (prisoners missing),
+   OPEN (door(s) blown), BOOM (device destroyed). Keep the current radar panel
+   geometry untouched.
+
+NOT this round (do not implement): sound, hyper-chambers, more enemy types, C64
+palette, mobile layout changes, save games.
+
+HARD RULES
+- Context hygiene: read your own js files with grep anchors and slices of at most
+  250 lines, never whole. No planning talk - use tools immediately.
+- RAM guard: one test process at a time, wait for its exit code, headless only,
+  no browser windows.
+- Do not write anything outside this repo.
+
+VERIFY before commit - run every one and quote the real output:
+- node --check on every .js file (list them)
+- node tests\physics_test.js AND node tests\r2_logic_test.js - both must STILL pass, exit 0
+- node tests\r3_logic_test.js - new plain-node test asserting: doors immune before
+  4/4 rescued, rockets do 0 to doors, 4 bombs per door, device needs 6 bombs
+  (rockets half), level advance to 2 with score kept and +2000 bonus, level 2 roster
+  (5 prisoners, 3 turrets, 4 mines), second device destroyed = WIN state, restart
+  resets everything; exit 0
+- static serve: python -m http.server 8123 in the repo, curl the index.html for
+  HTTP 200, then kill that server process.
+
+GIT
+- Finish with: git add -A then git commit -m "FA-r3: fort doors gated by rescue, doomsday device, two-level structure, level complete and win screens"
+The commit subject MUST start with FA-r3. Do not stop before that commit has landed.

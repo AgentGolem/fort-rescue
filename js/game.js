@@ -1,50 +1,51 @@
-// Game state machine: FA-r1 core spike (one cavern, one copter, 4-way
-// scrolling camera, two weapons, fuel, lives, respawn) plus the FA-r2 roster:
-// navatron radar, prisoner rescue loop, laser turrets and drifting mines.
+// Game state machine: FA-r1 core spike (chopper physics, 4-way scrolling
+// camera, two weapons, fuel, lives, respawn), the FA-r2 roster (navatron
+// radar, prisoner rescue loop, laser turrets, drifting mines, score), and the
+// FA-r3 objective chain: rescue every prisoner, blow the two fort doors with
+// plasma bombs, destroy the doomsday device, then do it again in cavern 2.
 
 import {
-  VIEW, HUD_H, FACING, CHOPPER as C, TILE,
+  VIEW, HUD_H, FACING, CHOPPER as C, TILE, FORT, LEVEL_COUNT, LEVELS,
 } from './config.js';
-import { buildLevel } from './level.js';
+import { buildLevelOf } from './level.js';
 import {
   createChopper, stepChopper, overDepot, destroy,
 } from './chopper.js';
 import { moveAndCollide, updateLanded } from './collision.js';
 import { createCamera, updateCamera, clampCamera } from './camera.js';
 import { createWeaponStore, fire, stepWeapons } from './weapons.js';
-import { drawWorld } from './render.js';
+import { drawWorld, drawFx } from './render.js';
 import { drawHud } from './hud.js';
 import { buildRadarMap } from './radar.js';
 import {
   placeRoster, stepTurret, stepMine, enemyContact, rescueContact,
   weaponHitsEnemyCB,
 } from './enemies.js';
+import { fortWeaponHitCB, fortStatus, stepFx } from './fort.js';
 
-export function createGame() {
-  const level = buildLevel();
-  const cam = createCamera(VIEW.w, VIEW.h - HUD_H);
-  const chopper = createChopper(level.spawn.x, level.spawn.y - 2 * TILE);
-  cam.x = chopper.x - cam.w / 2;
-  cam.y = chopper.y - cam.h / 2;
-  clampCamera(cam, level.pxW, level.pxH);
-
+export function createGame(levelId = 1) {
   const game = {
-    level,
-    cam,
-    chopper,
+    level: null,
+    cam: createCamera(VIEW.w, VIEW.h - HUD_H),
+    chopper: null,
     weapons: createWeaponStore(),
-    enemies: placeRoster(level),
+    enemies: null,
     radarMap: null,
     radarT: 0,
     lives: C.maxLives,
     score: 0,
     rescued: 0,
     won: false,
-    respawn: { x: level.spawn.x, y: level.spawn.y - 2 * TILE },
+    prisonersTotal: LEVELS[0].prisoners,
+    levelId: 1,
+    lastLevelId: null,
+    bonus: 0,
+    fx: [],
+    respawn: null,
     lastPad: null,
     message: '',
     messageT: 0,
-    state: 'play', // 'play' | 'dead' | 'over'
+    state: 'play', // 'play' | 'dead' | 'complete' | 'win' | 'over'
     stateT: 0,
     mineRng: (function () {
       let s = 0xb0b5eed >>> 0;
@@ -58,16 +59,97 @@ export function createGame() {
       this.messageT = 2;
     },
   };
-  game.radarMap = buildRadarMap(game.level);
+  loadLevel(game, levelId);
   return game;
 }
 
+// FA-r3: swap in a hand-made cavern without throwing the game object away, so
+// the score, the pilots left and the run progress survive the level change.
+export function loadLevel(g, levelId) {
+  g.levelId = levelId;
+  const level = buildLevelOf(levelId);
+  g.level = level;
+  g.enemies = placeRoster(level);
+  g.prisonersTotal = (level.roster || LEVELS[levelId - 1]).prisoners;
+  g.rescued = 0;
+  g.won = false;
+  g.fx = [];
+  g.weapons.list.length = 0;
+  g.chopper = createChopper(level.spawn.x, level.spawn.y - 2 * TILE);
+  g.chopper.fuel = C.startFuel;
+  g.respawn = { x: level.spawn.x, y: level.spawn.y - 2 * TILE };
+  g.lastPad = null;
+  g.radarMap = buildRadarMap(level);
+  g.radarT = 0.4;
+  g.cam.x = g.chopper.x - g.cam.w / 2;
+  g.cam.y = g.chopper.y - g.cam.h / 2;
+  clampCamera(g.cam, level.pxW, level.pxH);
+  g.state = 'play';
+  g.stateT = 0;
+  return g;
+}
+
+// press ENTER on the win screen: whole run from the start, score back to zero
+export function resetRun(g) {
+  g.score = 0;
+  g.bonus = 0;
+  g.lives = C.maxLives;
+  loadLevel(g, 1);
+  g.toast('CAVERN 1 - RESCUE THE PRISONERS');
+  return g;
+}
+
+function crashToast(c) {
+  return c.crash === 'beam' ? 'LASER BEAM'
+    : c.crash === 'mine' ? 'CLAIMED BY A MINE'
+    : c.crash === 'turret' ? 'TURRET COLLISION'
+    : c.crash === 'fuel' ? 'OUT OF FUEL'
+    : c.crash === 'border' ? 'HIT THE WALLS' : 'CHOPPER DESTROYED';
+}
+
+function losePilot(g, c) {
+  g.lives -= 1;
+  g.state = 'dead';
+  g.stateT = 0;
+  g.toast(crashToast(c));
+  if (g.lives <= 0) {
+    g.state = 'over';
+    g.toast('GAME OVER');
+  }
+}
+
 export function updateGame(g, input, dt) {
-  const c = g.chopper;
   g.stateT += dt;
   if (g.messageT > 0) g.messageT -= dt;
 
   if (g.state === 'over') return;
+
+  // ---- FA-r3 win screen: final score, ENTER restarts the whole run
+  if (g.state === 'win') {
+    if (input.restart) resetRun(g);
+    return;
+  }
+
+  // ---- FA-r3 LEVEL COMPLETE overlay, then cavern 2 loads after 3 seconds
+  if (g.state === 'complete') {
+    stepFx(g, dt);
+    if (g.stateT >= FORT.completeDelay) {
+      const next = g.levelId + 1;
+      if (next <= LEVEL_COUNT) {
+        const keepScore = g.score;
+        const lives = g.lives;
+        loadLevel(g, next);
+        g.score = keepScore;
+        g.lives = lives;
+        g.lastLevelId = next;
+        g.toast(`CAVERN ${next} - ${g.prisonersTotal} PRISONERS, ${g.level.fort.doors.length} DOORS`);
+      } else {
+        g.state = 'win';
+        g.stateT = 0;
+      }
+    }
+    return;
+  }
 
   if (g.state === 'dead') {
     if (g.stateT > 1.4) {
@@ -78,6 +160,8 @@ export function updateGame(g, input, dt) {
     }
     return;
   }
+
+  const c = g.chopper;
 
   // facing toggle
   if (input.toggle) {
@@ -96,23 +180,16 @@ export function updateGame(g, input, dt) {
   }
   if (c.overDepot && !c.landed) g.toast('REFUELLING');
 
-  if (input.fire) {
-    if (fire(g.weapons, c, g.level)) g.score += 0; // score placeholder
-  }
-  stepWeapons(g.weapons, g.level, dt, weaponHitsEnemyCB(g));
+  if (input.fire) fire(g.weapons, c, g.level);
+
+  // enemies get first refusal on a projectile, then the fort doors / device
+  const hitEnemy = weaponHitsEnemyCB(g);
+  const hitFort = fortWeaponHitCB(g);
+  stepWeapons(g.weapons, g.level, dt, (w) => hitEnemy(w) || hitFort(w));
+  stepFx(g, dt);
 
   if (!c.alive) {
-    g.lives -= 1;
-    g.state = 'dead';
-    g.stateT = 0;
-    g.toast(
-      c.crash === 'fuel' ? 'OUT OF FUEL' :
-      c.crash === 'border' ? 'HIT THE WALLS' : 'CHOPPER DESTROYED',
-    );
-    if (g.lives <= 0) {
-      g.state = 'over';
-      g.toast('GAME OVER');
-    }
+    losePilot(g, c);
     return;
   }
 
@@ -135,19 +212,24 @@ export function updateGame(g, input, dt) {
   if (c.alive) rescueContact(g, c);
 
   if (!c.alive) {
-    g.lives -= 1;
-    g.state = 'dead';
-    g.stateT = 0;
-    g.toast(
-      c.crash === 'beam' ? 'LASER BEAM'
-      : c.crash === 'mine' ? 'CLAIMED BY A MINE'
-      : c.crash === 'turret' ? 'TURRET COLLISION'
-      : c.crash === 'fuel' ? 'OUT OF FUEL'
-      : c.crash === 'border' ? 'HIT THE WALLS' : 'CHOPPER DESTROYED',
-    );
-    if (g.lives <= 0) {
-      g.state = 'over';
-      g.toast('GAME OVER');
+    losePilot(g, c);
+    return;
+  }
+
+  // ---- FA-r3: the doomsday device ends the level
+  const dev = g.level.fort.device;
+  if (dev.destroyed && g.state === 'play') {
+    g.bonus = FORT.levelBonus;
+    g.score += FORT.levelBonus;
+    stepFx(g, dt);
+    if (g.levelId >= LEVEL_COUNT) {
+      g.state = 'win';
+      g.stateT = 0;
+      g.toast('DOOMSDAY DEVICE DESTROYED');
+    } else {
+      g.state = 'complete';
+      g.stateT = 0;
+      g.toast(`LEVEL ${g.levelId} COMPLETE +${FORT.levelBonus}`);
     }
     return;
   }
@@ -162,6 +244,7 @@ export function drawGame(ctx, g) {
   ctx.rect(0, 0, g.cam.w, g.cam.h);
   ctx.clip();
   drawWorld(ctx, g.level, g.cam, g.chopper, g.weapons, g.enemies);
+  drawFx(ctx, g.fx, g.cam);
 
   if (g.messageT > 0) {
     ctx.fillStyle = '#f2c14e';
@@ -169,26 +252,41 @@ export function drawGame(ctx, g) {
     ctx.textBaseline = 'top';
     ctx.fillText(g.message, g.cam.w / 2 - ctx.measureText(g.message).width / 2, 12);
   }
+
+  const center = (lines) => {
+    ctx.fillStyle = 'rgba(7,18,12,0.62)';
+    ctx.fillRect(0, g.cam.h / 2 - 40, g.cam.w, 80);
+    let y = g.cam.h / 2 - 14;
+    for (const [text, color, font] of lines) {
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, g.cam.w / 2 - ctx.measureText(text).width / 2, y);
+      y += 24;
+    }
+  };
+
   if (g.state === 'over') {
-    ctx.fillStyle = '#e2554a';
-    ctx.font = 'bold 26px "Courier New", monospace';
-    ctx.textBaseline = 'middle';
-    const t = 'GAME OVER';
-    ctx.fillText(t, g.cam.w / 2 - ctx.measureText(t).width / 2, g.cam.h / 2);
+    center([
+      ['GAME OVER', '#e2554a', 'bold 26px "Courier New", monospace'],
+      [`FINAL SCORE ${g.score}`, '#f2c14e', '13px "Courier New", monospace'],
+    ]);
   }
-  // FA-r2 win stub: full level-completion logic comes in a later round
-  if (g.won && g.state !== 'over') {
-    ctx.fillStyle = 'rgba(7,18,12,0.55)';
-    ctx.fillRect(0, g.cam.h / 2 - 34, g.cam.w, 68);
-    ctx.fillStyle = '#49d08a';
-    ctx.font = 'bold 24px "Courier New", monospace';
-    ctx.textBaseline = 'middle';
-    const t = `ALL 4 PRISONERS RESCUED - ${g.score} PTS`;
-    ctx.fillText(t, g.cam.w / 2 - ctx.measureText(t).width / 2, g.cam.h / 2 - 8);
-    ctx.font = '13px "Courier New", monospace';
-    ctx.fillStyle = '#f2c14e';
-    const t2 = 'CAVERN CLEAR - TO BE CONTINUED';
-    ctx.fillText(t2, g.cam.w / 2 - ctx.measureText(t2).width / 2, g.cam.h / 2 + 14);
+
+  // FA-r3: the FA-r2 win stub is replaced by the real objective chain
+  if (g.state === 'complete') {
+    center([
+      [`LEVEL ${g.levelId} COMPLETE  +${FORT.levelBonus}`, '#49d08a', 'bold 24px "Courier New", monospace'],
+      [`SCORE ${g.score}  -  LOADING CAVERN ${g.levelId + 1}`, '#f2c14e', '13px "Courier New", monospace'],
+    ]);
+  }
+
+  if (g.state === 'win') {
+    center([
+      ['FORT APOCALYPSE ENDED', '#49d08a', 'bold 24px "Courier New", monospace'],
+      [`GAME OVER - WINNERS SCORE ${g.score}`, '#f2c14e', '14px "Courier New", monospace'],
+      ['PRESS ENTER TO RESTART', '#8fe3ff', '13px "Courier New", monospace'],
+    ]);
   }
   ctx.restore();
   drawHud(ctx, g);

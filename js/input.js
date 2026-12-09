@@ -12,7 +12,7 @@ const KEYS = {
 export function createInput(target) {
   const state = {
     up: false, down: false, left: false, right: false,
-    fire: false, toggle: false,
+    fire: false, toggle: false, restart: false,
   };
 
   const setKey = (code, down) => {
@@ -24,7 +24,12 @@ export function createInput(target) {
     if (e.repeat) return;
     if (KEYS[e.code]) { setKey(e.code, true); e.preventDefault(); return; }
     if (e.code === 'KeyF' || e.code === 'Space') { state.fire = true; e.preventDefault(); return; }
-    if (e.code === 'KeyQ') { state.toggle = true; e.preventDefault(); }
+    if (e.code === 'KeyQ') { state.toggle = true; e.preventDefault(); return; }
+    // FA-r3: ENTER restarts the run from the win / game over screens
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+      state.restart = true;
+      e.preventDefault();
+    }
   });
   window.addEventListener('keyup', (e) => {
     if (KEYS[e.code]) setKey(e.code, false);
@@ -37,10 +42,11 @@ export function createInput(target) {
   const snapshot = () => {
     const s = {
       up: state.up, down: state.down, left: state.left, right: state.right,
-      fire: state.fire, toggle: state.toggle,
+      fire: state.fire, toggle: state.toggle, restart: state.restart,
     };
     state.fire = false;
     state.toggle = false;
+    state.restart = false;
     return s;
   };
 
