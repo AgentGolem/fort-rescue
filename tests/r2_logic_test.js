@@ -249,7 +249,11 @@ function testWeaponPathAndGameLoop() {
   const m = g.enemies.mines[0];
   const store = createWeaponStore();
   const shooter = createChopper(m.x - 60, m.y);
-  shooter.mode = 'sideways';
+  // FA-r7: the aiming view is derived from the flight state, there is no
+  // mode to set - nose right and moving with the nose gives the RIGHT view,
+  // i.e. the horizontal interceptor this test wants.
+  shooter.facing = 0;
+  shooter.vx = 40;
   fire(store, shooter, level);
   let guard = 0;
   while (store.list.length && guard++ < 120) stepWeapons(store, level, DT, (w) => weaponHit(w, g));
@@ -269,7 +273,7 @@ function testWeaponPathAndGameLoop() {
   assert.equal(game.rescued, 0);
   assert.equal(game.won, false);
   assert.ok(game.radarMap && game.radarMap.length > 0, 'navatron map is built for the level');
-  const idle = { up: false, down: false, left: false, right: false, fire: false, toggle: false };
+  const idle = { up: false, down: false, left: false, right: false, fire: false };
   for (let i = 0; i < 240; i++) updateGame(game, idle, DT);
   assert.equal(game.state !== 'play' ? true : game.chopper.fuel < CHOPPER_MAX, true,
     'the loop advanced without throwing');

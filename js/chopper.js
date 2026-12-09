@@ -3,7 +3,7 @@
 //   { up, down, left, right } booleans
 // State is mutated in place by stepChopper().
 
-import { CHOPPER as C, FACING, TILE } from './config.js';
+import { CHOPPER as C, FACING, AIM, TILE } from './config.js';
 
 export function createChopper(x, y) {
   return {
@@ -11,7 +11,9 @@ export function createChopper(x, y) {
     vx: 0, vy: 0,
     facing: 0,            // rad, 0 = nose right, Math.PI = nose left
     facingTarget: 0,      // where the nose is trying to point
-    mode: FACING.SIDEWAYS,// 'sideways' = interceptor, 'front' = plasma bomb
+    view: FACING.RIGHT,   // FA-r7: derived from flight state every frame
+    noseDir: FACING.RIGHT, // nose side the view was last following
+    viewTurnT: 0,         // s left of the "just flipped the nose" FRONT window
     fuel: C.startFuel,
     alive: true,
     landed: false,
@@ -22,6 +24,29 @@ export function createChopper(x, y) {
     crash: null,          // 'rock' | 'fuel' | 'border' once destroyed
     cooldown: 0,
   };
+}
+
+// ---- FA-r7: the aiming view is derived, never switched by hand -----------
+// Which way the chopper is aiming at this very frame: FACING.LEFT, FACING.FRONT
+// or FACING.RIGHT. FRONT is the signature "looking toward the player" state:
+// it holds while the horizontal velocity opposes the nose (the copter is
+// flying backwards / braking through a turn), and for AIM.frontWindow seconds
+// after the nose actually flipped round.
+export function noseDir(c) {
+  return Math.cos(c.facing) >= 0 ? FACING.RIGHT : FACING.LEFT;
+}
+
+export function updateView(c, dt = 0) {
+  const nose = noseDir(c);
+  if (c.noseDir !== nose) {
+    c.noseDir = nose;
+    c.viewTurnT = AIM.frontWindow;   // edge: the nose just swung past sideways
+  } else if (c.viewTurnT > 0) {
+    c.viewTurnT = Math.max(0, c.viewTurnT - dt);
+  }
+  const backwards = nose === FACING.RIGHT ? c.vx < -AIM.slip : c.vx > AIM.slip;
+  c.view = backwards || c.viewTurnT > 0 ? FACING.FRONT : nose;
+  return c.view;
 }
 
 export function turnProgress(c) {
@@ -52,6 +77,9 @@ export function stepChopper(c, input, dt) {
   } else {
     c.facing += Math.sign(err) * maxStep;
   }
+
+  // FA-r7: the view follows the flight state every single frame
+  updateView(c, dt);
 
   // thrust authority drops off while the nose is still swinging round
   const authority = Math.max(0, Math.cos(normalizeAngle(c.facingTarget - c.facing)));

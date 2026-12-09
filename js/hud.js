@@ -3,7 +3,7 @@
 // Every colour comes from PALETTE in config.js - the strip geometry is the
 // same as FA-r4, only the C64 palette and the sound marker are new.
 
-import { HUD_H, CHOPPER as C, PRISONER, RADAR, FORT_STATE, PALETTE as P } from './config.js';
+import { HUD_H, CHOPPER as C, PRISONER, RADAR, FORT_STATE, AIM, PALETTE as P } from './config.js';
 import { drawNavatron } from './radar.js';
 import { fortStatus } from './fort.js';
 import { isMuted } from './audio.js';
@@ -45,11 +45,12 @@ export function drawHud(ctx, game) {
   ctx.fillStyle = P.hudValue;
   ctx.fillText(String(game.score).padStart(6, '0'), w - 154, HUD_H / 2);
 
-  // facing mode readout
+  // FA-r7 derived view readout: L / v / R (v = nose pitched at the player)
+  const view = game.chopper.view || 'right';
   ctx.fillStyle = P.hudLabel;
   ctx.fillText('AIM', w - 260, HUD_H / 2);
-  ctx.fillStyle = game.chopper.mode === 'front' ? P.shotBomb : P.shotRocket;
-  ctx.fillText(game.chopper.mode === 'front' ? 'FRONT' : 'SIDE', w - 234, HUD_H / 2);
+  ctx.fillStyle = view === 'front' ? P.shotBomb : P.shotRocket;
+  ctx.fillText(AIM.letters[view] || 'R', w - 234, HUD_H / 2);
 
   // FA-r5: master sound state, small marker right beside the AIM readout.
   // M toggles it (see audio.js), and the state survives a reload.

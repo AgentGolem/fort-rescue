@@ -44,9 +44,20 @@ export const WEAPONS = {
   bomb: { speed: 95, accel: 210, life: 2.6, dmg: 3, cool: 0.42 },
 };
 
-// facing modes: 'sideways' fires the horizontal interceptor,
-// 'front' drops the plasma bomb straight down
-export const FACING = { SIDEWAYS: 'sideways', FRONT: 'front' };
+// FA-r7 view states. The VIEW is no longer a mode the pilot switches by hand:
+// it is derived from the flight state every frame (see chopper.updateView).
+// LEFT / RIGHT fire the horizontal interceptor, FRONT drops the plasma bomb
+// straight down - that is the "nose pointing at the player" turning state.
+export const FACING = { LEFT: 'left', FRONT: 'front', RIGHT: 'right' };
+
+// view derivation tuning (config is the single source of truth so the headless
+// gate test can assert the window length without copying it)
+export const AIM = {
+  frontWindow: 0.35, // s the FRONT view sticks after the nose flipped
+  slip: 1,           // px/s: below this the copter is not "flying backwards"
+  letters: { left: 'L', front: 'v', right: 'R' },
+  touchLetters: { left: 'L', front: 'DOWN', right: 'R' },
+};
 
 // ---------------------------------------------------------------------------
 // FA-r2: prisoners, laser turrets, drifting mines, score awards, navatron HUD

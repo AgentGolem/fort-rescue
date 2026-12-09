@@ -1,6 +1,10 @@
-// Input: keyboard (WASD + arrows move, F or SPACE fires, Q toggles facing
-// front versus sideways) plus an on-screen d-pad + fire button that is only
-// shown on touch devices.
+// Input: keyboard (WASD + arrows move, F or SPACE fires) plus an on-screen
+// d-pad + fire button that is only shown on touch devices. FA-r7: there is no
+// aiming key and no aiming button any more - the view (left / front / right)
+// is derived from the flight state, and touch only gets a small
+// non-interactive indicator of what that view currently is.
+
+import { AIM } from './config.js';
 
 const KEYS = {
   KeyW: 'up', ArrowUp: 'up',
@@ -12,7 +16,7 @@ const KEYS = {
 export function createInput(target) {
   const state = {
     up: false, down: false, left: false, right: false,
-    fire: false, toggle: false, restart: false,
+    fire: false, restart: false,
   };
 
   const setKey = (code, down) => {
@@ -24,7 +28,6 @@ export function createInput(target) {
     if (e.repeat) return;
     if (KEYS[e.code]) { setKey(e.code, true); e.preventDefault(); return; }
     if (e.code === 'KeyF' || e.code === 'Space') { state.fire = true; e.preventDefault(); return; }
-    if (e.code === 'KeyQ') { state.toggle = true; e.preventDefault(); return; }
     // FA-r3: ENTER restarts the run from the win / game over screens
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       state.restart = true;
@@ -38,19 +41,18 @@ export function createInput(target) {
     for (const k of Object.keys(state)) state[k] = false;
   });
 
-  // per-frame snapshot with edge triggered fire / toggle
+  // per-frame snapshot with edge triggered fire
   const snapshot = () => {
     const s = {
       up: state.up, down: state.down, left: state.left, right: state.right,
-      fire: state.fire, toggle: state.toggle, restart: state.restart,
+      fire: state.fire, restart: state.restart,
     };
     state.fire = false;
-    state.toggle = false;
     state.restart = false;
     return s;
   };
 
-  // ---- touch controls: d-pad + fire + facing toggle
+  // ---- touch controls: d-pad + fire, plus the read-only view indicator
   const isTouch =
     'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0;
 
@@ -65,8 +67,9 @@ export function createInput(target) {
       <button class="t right" data-dir="right" aria-label="right">&#9654;</button>
       <button class="t down" data-dir="down" aria-label="down">&#9660;</button>
     </div>
-    <button class="t mode" data-act="mode">FRONT / SIDE</button>`;
+    <div class="view" id="touch-view" aria-hidden="true">AIM R</div>`;
   target.appendChild(pad);
+  const viewEl = pad.querySelector('#touch-view');
 
   const bind = (btn) => {
     const dir = btn.dataset.dir;
@@ -75,7 +78,6 @@ export function createInput(target) {
       e.preventDefault();
       if (dir) state[dir] = true;
       else if (act === 'fire') state.fire = true;
-      else if (act === 'mode') state.toggle = true;
     };
     const off = (e) => {
       e.preventDefault();
@@ -88,9 +90,20 @@ export function createInput(target) {
   };
   pad.querySelectorAll('button').forEach(bind);
 
+  // FA-r7: the indicator is a plain div, it takes no input at all. main.js
+  // pushes the derived view into it every frame (L / DOWN / R).
+  let lastView = '';
+  const setView = (view) => {
+    if (!viewEl || view === lastView) return;
+    lastView = view;
+    viewEl.textContent = `AIM ${AIM.touchLetters[view] || 'R'}`;
+    viewEl.dataset.view = view;
+  };
+
   return {
     state,
     snapshot,
+    setView,
     touchEnabled: isTouch,
   };
 }

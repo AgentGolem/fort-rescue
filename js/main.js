@@ -40,6 +40,8 @@ function frame(now) {
   }
 
   drawGame(ctx, game);
+  // FA-r7: the touch view indicator mirrors the derived view (L / DOWN / R)
+  input.setView(game.chopper.view);
   requestAnimationFrame(frame);
 }
 

@@ -296,13 +296,19 @@ function drawEnemies(ctx, level, cam, enemies) {
 function drawChopper(ctx, c, cam) {
   const sx = c.x - cam.x;
   const sy = c.y - cam.y;
-  const dir = Math.cos(c.facing) >= 0 ? 1 : -1;
-  // nose tilt during a turn makes the delay visible
-  const tilt = Math.max(-0.6, Math.min(0.6, Math.sin(c.facingTarget - c.facing)));
+  // FA-r7: the graphic follows the DERIVED view, not just the nose angle:
+  // LEFT / RIGHT show the nose that way, FRONT shows it pitched toward the
+  // player with a downward-facing visor cue over the bomb drop.
+  const view = c.view || (Math.cos(c.facing) >= 0 ? 'right' : 'left');
+  const front = view === 'front';
+  const dir = view === 'left' ? -1 : 1;
+  // nose tilt during a turn makes the delay visible (never in the FRONT pose)
+  const tilt = front ? 0 : Math.max(-0.6, Math.min(0.6, Math.sin(c.facingTarget - c.facing)));
 
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(tilt * 0.5);
+  if (front) ctx.scale(0.86, 1); // hull seen head-on: narrower, end-on
   ctx.scale(dir, 1);
 
   if (!c.alive) {
@@ -316,13 +322,21 @@ function drawChopper(ctx, c, cam) {
   ctx.beginPath();
   ctx.ellipse(0, 0, C.w / 2 - 3, C.h / 2, 0, 0, Math.PI * 2);
   ctx.fill();
-  // tail boom points backwards
-  ctx.fillRect(-C.w / 2, -2, 8, 4);
-  // cockpit
+  // tail boom points backwards (hidden in the end-on FRONT pose)
+  if (!front) ctx.fillRect(-C.w / 2, -2, 8, 4);
+  // cockpit / visor
   ctx.fillStyle = P.chopperCockpit;
-  ctx.beginPath();
-  ctx.arc(3, 1, 3.4, 0, Math.PI * 2);
-  ctx.fill();
+  if (front) {
+    // pitched toward the camera: wide visor band, plus the small
+    // downward-facing cue marking the straight-down plasma drop
+    ctx.fillRect(-5, -3, 10, 4);
+    ctx.fillStyle = P.shotBomb;
+    ctx.fillRect(-2, C.h / 2 - 2, 4, 4);
+  } else {
+    ctx.beginPath();
+    ctx.arc(3, 1, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
   // rotor
   const spin = Math.sin(c.rotor) * (C.w / 2);
   ctx.strokeStyle = P.chopperRotor;
@@ -339,7 +353,7 @@ function drawChopper(ctx, c, cam) {
   ctx.stroke();
   ctx.restore();
 
-  // weapon mode pip
-  ctx.fillStyle = c.mode === 'front' ? P.shotBomb : P.shotRocket;
+  // view pip: which shot the centre spawn is about to produce
+  ctx.fillStyle = front ? P.shotBomb : P.shotRocket;
   ctx.fillRect(sx - 3, sy - C.h / 2 - 8, 6, 3);
 }

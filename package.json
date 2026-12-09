@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Clean-room browser remake of Fort Apocalypse (1982). No dependencies.",
   "scripts": {
-    "test": "node tests/physics_test.js && node tests/r2_logic_test.js && node tests/r3_logic_test.js && node tests/r4_pwa_test.js && node tests/r5_feel_test.js",
+    "test": "node tests/physics_test.js && node tests/r2_logic_test.js && node tests/r3_logic_test.js && node tests/r4_pwa_test.js && node tests/r5_feel_test.js && node tests/r6_balance_test.js && node tests/r7_aim_test.js",
     "serve": "python -m http.server 8123"
   }
 }

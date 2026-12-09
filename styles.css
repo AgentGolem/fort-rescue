@@ -138,9 +138,14 @@ html, body {
 #touch .fire { grid-column: 2; grid-row: 2; color: #e2554a; }
 #touch .right { grid-column: 3; grid-row: 2; }
 #touch .down { grid-column: 2; grid-row: 3; }
-#touch .mode {
-  pointer-events: auto;
-  height: 54px;
-  width: 110px;
+/* FA-r7: read-only view indicator - it takes no input at all */
+#touch .view {
+  pointer-events: none;
+  height: 30px;
+  width: 84px;
   font-size: 11px;
+  line-height: 30px;
+  text-align: center;
+  letter-spacing: 1px;
+  color: #9adbda;
 }

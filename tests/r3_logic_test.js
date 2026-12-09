@@ -8,7 +8,7 @@ import {
   TILE, T, CHOPPER as C, FORT, SCORE, LEVEL_COUNT, LEVELS, FORT_STATE, ENEMY,
 } from '../js/config.js';
 import { buildLevel, buildLevelOf, LEVEL2_MAP } from '../js/level.js';
-import { createChopper } from '../js/chopper.js';
+import { createChopper, updateView } from '../js/chopper.js';
 import { createWeaponStore, fire, stepWeapons } from '../js/weapons.js';
 import { placeRoster, rosterCounts, rescueContact } from '../js/enemies.js';
 import {
@@ -18,7 +18,7 @@ import {
 import { createGame, updateGame } from '../js/game.js';
 
 const DT = 1 / 60;
-const idle = { up: false, down: false, left: false, right: false, fire: false, toggle: false, restart: false };
+const idle = { up: false, down: false, left: false, right: false, fire: false, restart: false };
 
 function findRockNear(level, x, y) {
   for (let r = 0; r < 30; r++) {
@@ -149,7 +149,11 @@ function testWeaponPath() {
 
   // plasma bomb dropped straight onto the door from above, fort locked
   const bomber = createChopper((b.x0 + b.x1) / 2, b.y0 - 40);
-  bomber.mode = 'front';
+  // FA-r7: no aiming toggle to set - fly backwards against the nose and the
+  // derived view becomes FRONT, which drops the plasma bomb this test wants.
+  bomber.facing = 0;
+  bomber.vx = -20;
+  updateView(bomber, DT);
   let guard = 0;
   while (!g.weapons.list.length && guard++ < 3) fire(g.weapons, bomber, g.level);
   let spent = 0;

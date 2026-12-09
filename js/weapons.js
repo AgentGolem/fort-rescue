@@ -1,7 +1,10 @@
-// Weapons. 'sideways' fires a fast, weak horizontal interceptor along the
-// nose direction; 'front' drops a slow, heavy plasma bomb downward.
+// Weapons. FA-r7: everything spawns from the CENTRE of the hull. The derived
+// VIEW (js/chopper.js updateView) picks the shot: LEFT / RIGHT fires the fast,
+// weak horizontal interceptor along the nose, FRONT drops the slow, heavy
+// plasma bomb straight down with no sideways speed inherited at all.
 
 import { WEAPONS, TILE, T, FACING, CHOPPER as C } from './config.js';
+import { noseDir } from './chopper.js';
 
 export function createWeaponStore() {
   return { list: [], nextId: 1 };
@@ -11,13 +14,14 @@ export function fire(store, c, level) {
   if (!c.alive || c.cooldown > 0) return null;
 
   let w;
-  if (c.mode === FACING.FRONT) {
+  const view = c.view || noseDir(c);
+  if (view === FACING.FRONT) {
     const s = WEAPONS.bomb;
     w = {
       kind: 'bomb',
       x: c.x,
       y: c.y + C.h / 2 + 2,
-      vx: c.vx * 0.4,
+      vx: 0,
       vy: s.speed,
       life: s.life,
       dmg: s.dmg,
@@ -25,10 +29,10 @@ export function fire(store, c, level) {
     c.cooldown = s.cool;
   } else {
     const s = WEAPONS.interceptor;
-    const dir = Math.cos(c.facing) >= 0 ? 1 : -1;
+    const dir = view === FACING.LEFT ? -1 : 1;
     w = {
       kind: 'interceptor',
-      x: c.x + dir * (C.w / 2 + 2),
+      x: c.x,
       y: c.y,
       vx: dir * s.speed,
       vy: 0,

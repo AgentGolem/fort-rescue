@@ -205,11 +205,8 @@ export function updateGame(g, input, dt) {
 
   const c = g.chopper;
 
-  // facing toggle
-  if (input.toggle) {
-    c.mode = c.mode === FACING.FRONT ? FACING.SIDEWAYS : FACING.FRONT;
-  }
-
+  // FA-r7: no aiming toggle any more - the view (left / front / right) is
+  // derived from the flight state inside stepChopper().
   c.overDepot = overDepot(c, g.level);
   stepChopper(c, input, dt);
 
@@ -223,7 +220,7 @@ export function updateGame(g, input, dt) {
   if (c.onPad && c.landed) {
     g.respawn = { x: c.x, y: c.y };
     g.lastPad = { x: Math.floor(c.x / TILE), y: Math.floor(c.y / TILE) };
-    if (c.mode === FACING.FRONT) g.toast('PAD: FUEL/HULL OK');
+    if (c.view === FACING.FRONT) g.toast('PAD: FUEL/HULL OK');
   }
   if (c.overDepot && !c.landed) g.toast('REFUELLING');
 
