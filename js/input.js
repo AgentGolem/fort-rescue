@@ -63,10 +63,10 @@ export function createInput(target) {
     <div class="dpad">
       <button class="t up" data-dir="up" aria-label="up">&#9650;</button>
       <button class="t left" data-dir="left" aria-label="left">&#9664;</button>
-      <button class="t fire" data-act="fire" aria-label="fire">&#9679;</button>
       <button class="t right" data-dir="right" aria-label="right">&#9654;</button>
       <button class="t down" data-dir="down" aria-label="down">&#9660;</button>
     </div>
+    <button class="t fire" data-act="fire" aria-label="fire">&#9679;</button>
     <div class="view" id="touch-view" aria-hidden="true">AIM R</div>`;
   target.appendChild(pad);
   const viewEl = pad.querySelector('#touch-view');
@@ -100,10 +100,38 @@ export function createInput(target) {
     viewEl.dataset.view = view;
   };
 
+  // FA-r9: the help text lives in a hidden overlay; the round info button in
+  // the top-right corner opens / closes it; a tap on the dim backdrop closes it.
+  const helpBtn = document.getElementById('help-btn');
+  const helpOverlay = document.getElementById('help-overlay');
+  const showHelp = (open) => {
+    if (!helpOverlay) return;
+    helpOverlay.hidden = !open;
+    if (helpBtn) helpBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  const flipHelpOverlay = (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    showHelp(helpOverlay.hidden);
+  };
+  if (helpBtn) {
+    helpBtn.addEventListener('click', flipHelpOverlay);
+    helpBtn.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') flipHelpOverlay(e);
+    });
+  }
+  if (helpOverlay) {
+    // tap outside the panel (on the dim backdrop) closes it
+    helpOverlay.addEventListener('pointerdown', (e) => {
+      if (e.target === helpOverlay) showHelp(false);
+    });
+  }
+
   return {
     state,
     snapshot,
     setView,
+    flipHelpOverlay,
+    showHelp,
     touchEnabled: isTouch,
   };
 }

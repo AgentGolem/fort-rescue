@@ -1,16 +1,22 @@
 :root {
   --bg: #07070a;
   --ink: #d9d2c5;
+  /* FA-r9: the 800:480 playfield ratio, single source of truth for the fit */
+  --ar: 800 / 480;
 }
 
 html, body {
   margin: 0;
-  height: 100%;
+  padding: 0;
+  /* FA-r9: the shell never scrolls - the game fills the screen, the touch
+     controls sit on top of it, help lives in an overlay. */
+  height: 100dvh;
+  overflow: hidden;
   background: var(--bg);
   color: var(--ink);
   font-family: "Courier New", monospace;
   /* FA-r4 touch hardening: no double-tap zoom, no pull-to-refresh, no rubber
-     banding on the shell; #help below keeps its own vertical panning */
+     banding on the shell; the help overlay keeps its own vertical panning */
   touch-action: manipulation;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
@@ -18,44 +24,125 @@ html, body {
   user-select: none;
 }
 
+/* FA-r9: a non-scrolling flex column, full viewport height, and the canvas
+   box centred inside it. No page scroll, no dead space. */
 #wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 12px;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  height: 100dvh;
+  width: 100vw;
+  box-sizing: border-box;
+  overflow: hidden;
   position: relative;
 }
 
+/* FA-r9: #game is sized by CSS only - the largest 800:480 box that fits the
+   viewport. The canvas attributes stay (they are the internal resolution:
+   800x480 logical pixels, set by main.js from VIEW), CSS overrides the
+   *displayed* size. aspect-ratio + max-width/max-height do the fit. */
 #game {
   image-rendering: pixelated;
   display: block;
   background: #0b0a0c;
   border: 1px solid #2a2a33;
+  box-sizing: border-box;
+  aspect-ratio: var(--ar);
+  width: 100%;
   max-width: 100%;
+  max-height: 100%;
   height: auto;
   /* FA-r4: the canvas never scrolls, zooms or pans the page */
   touch-action: none;
   overscroll-behavior: none;
 }
 
-#help {
-  max-width: 800px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #8a8a95;
-  margin: 0;
-  /* the only scrollable region of the page */
+/* FA-r9: boot.js / main.js push the fitted box in as CSS custom properties
+   (--fit-w / --fit-h) so the canvas keeps the largest possible 800:480 box on
+   any viewport, phone portrait or landscape. Purely visual - VIEW.w/VIEW.h in
+   config.js stay 800x480. */
+#game.fitted {
+  width: var(--fit-w, 100%);
+  height: var(--fit-h, auto);
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: var(--ar);
+}
+
+/* ------------------------------------------------------------------ FA-r9
+   help: hidden overlay + round info button. The old inline <p id="help">
+   flow element is gone, so the game owns the whole screen. */
+#help-btn {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid #3a3a48;
+  background: rgba(7, 18, 12, 0.72);
+  color: #9adbda;
+  font-size: 22px;
+  line-height: 1;
+  z-index: 40;
+  cursor: pointer;
+  touch-action: manipulation;
+  padding: 0;
+}
+
+#help-btn:active { background: rgba(80, 80, 110, 0.85); }
+#help-btn[aria-expanded="true"] { background: rgba(40, 60, 52, 0.9); }
+
+#help-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px))
+           calc(16px + env(safe-area-inset-right, 0px))
+           calc(16px + env(safe-area-inset-bottom, 0px))
+           calc(16px + env(safe-area-inset-left, 0px));
+  background: rgba(0, 0, 0, 0.72); /* dim backdrop, tap outside closes it */
+  box-sizing: border-box;
+}
+
+#help-overlay[hidden] { display: none; }
+
+#help-panel {
+  max-width: min(800px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  border: 1px solid #3a3a48;
+  background: rgba(7, 18, 12, 0.94);
+  padding: 14px 16px;
+  box-sizing: border-box;
   touch-action: pan-y;
   -webkit-user-select: text;
   user-select: text;
 }
 
+#help-panel p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #8a8a95;
+  margin: 0;
+}
+
+#help-panel b { color: var(--ink); }
+
 /* FA-r4 tap-to-start card, sits over the canvas until the first tap */
 #start {
   position: absolute;
-  inset: 12px 12px auto 12px;
-  height: calc(100% - 24px);
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -96,50 +183,77 @@ html, body {
   color: #8a8a95;
 }
 
-#help b { color: var(--ink); }
-
-/* touch controls: hidden by default, unhidden by js only on touch devices */
+/* ------------------------------------------------------------------ FA-r9
+   touch controls. Phone layout: d-pad cluster pinned bottom-LEFT, fire button
+   pinned bottom-RIGHT, both clear of the notch / home bar via
+   env(safe-area-inset-*), all buttons >= 64px so they are reachable with a
+   thumb. The view indicator sits centred on the bottom edge. */
 #touch {
   position: fixed;
   z-index: 10;
   left: 0;
   right: 0;
   bottom: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding: 12px;
+  display: block;
+  padding: 0;
   pointer-events: none;
 }
 
 #touch[hidden] { display: none; }
 
-#touch .dpad {
-  display: grid;
-  grid-template-columns: repeat(3, 54px);
-  grid-template-rows: repeat(3, 54px);
-  gap: 4px;
-  pointer-events: auto;
-}
-
 #touch .t {
   background: rgba(40, 40, 52, 0.7);
   color: var(--ink);
   border: 1px solid #3a3a48;
-  border-radius: 8px;
-  font-size: 18px;
+  border-radius: 10px;
+  font-size: 20px;
   touch-action: none;
   user-select: none;
+  pointer-events: auto;
+  box-sizing: border-box;
 }
 
 #touch .t:active { background: rgba(80, 80, 110, 0.85); }
+
+/* d-pad cluster: bottom-left, 3x3 grid of >= 64px buttons */
+#touch .dpad {
+  position: fixed;
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  grid-template-rows: repeat(3, 64px);
+  gap: 4px;
+  pointer-events: none;
+}
+
 #touch .up { grid-column: 2; grid-row: 1; }
 #touch .left { grid-column: 1; grid-row: 2; }
-#touch .fire { grid-column: 2; grid-row: 2; color: #e2554a; }
 #touch .right { grid-column: 3; grid-row: 2; }
 #touch .down { grid-column: 2; grid-row: 3; }
-/* FA-r7: read-only view indicator - it takes no input at all */
+/* the middle cell of the d-pad stays empty on phones - fire gets its own corner */
+
+/* fire button: bottom-right corner, a big round pad */
+#touch .fire {
+  position: fixed;
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: 84px;
+  height: 84px;
+  min-width: 64px;
+  min-height: 64px;
+  border-radius: 50%;
+  color: #e2554a;
+  font-size: 30px;
+}
+
+/* FA-r7: read-only view indicator - it takes no input at all, centred on the
+   bottom edge between the two clusters */
 #touch .view {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
   height: 30px;
   width: 84px;
@@ -148,4 +262,16 @@ html, body {
   text-align: center;
   letter-spacing: 1px;
   color: #9adbda;
+}
+
+/* Desktop (>700px wide, no touch): #touch is not rendered at all (input.js
+   keeps it hidden), so the phone-only anchoring above never shows. Keep the
+   help overlay comfortable on a big screen. */
+@media (min-width: 701px) {
+  #help-panel {
+    max-width: 800px;
+    padding: 20px 24px;
+  }
+
+  #help-panel p { font-size: 13px; }
 }

@@ -15,6 +15,7 @@ const isStandalone = () => {
 // rotor hum loop; the game loop then drives its throttle, and game over stops
 // it. M toggles the master gain (installed from main.js).
 import { unlockAudio, rotorHum } from './audio.js';
+import { VIEW } from './config.js';
 
 let gestured = false;
 export function audioSafe() {
@@ -23,6 +24,35 @@ export function audioSafe() {
   rotorHum(0);
 }
 export const gestureSeen = () => gestured;
+
+// FA-r9: fit #game to the viewport. The canvas keeps its internal 800x480
+// resolution (VIEW.w / VIEW.h in config.js are never touched) - only the CSS
+// box changes, scaled to the largest 800:480 rectangle that fits the available
+// viewport, so the game fills the phone screen in portrait and landscape.
+export function fitGame(canvas, wrap) {
+  if (!canvas) return { w: 0, h: 0 };
+  const availW = Math.max(1, (wrap && wrap.clientWidth) || window.innerWidth || VIEW.w);
+  const availH = Math.max(1, (wrap && wrap.clientHeight) || window.innerHeight || VIEW.h);
+  const scale = Math.min(availW / VIEW.w, availH / VIEW.h);
+  const w = Math.max(1, Math.floor(VIEW.w * scale));
+  const h = Math.max(1, Math.floor(VIEW.h * scale));
+  canvas.classList.add('fitted');
+  // CSS custom properties only - styles.css consumes them, no attribute change
+  canvas.style.setProperty('--fit-w', `${w}px`);
+  canvas.style.setProperty('--fit-h', `${h}px`);
+  return { w, h };
+}
+
+// FA-r9: re-fit on every viewport change (resize, orientation flip, mobile
+// URL-bar shrink). Returns the last fitted size for the gates / debugging.
+export function watchViewport(canvas, wrap) {
+  let last = fitGame(canvas, wrap);
+  const refit = () => { last = fitGame(canvas, wrap); };
+  window.addEventListener('resize', refit);
+  window.addEventListener('orientationchange', refit);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', refit);
+  return { refit, fitted: () => last };
+}
 
 export function createBoot({ wrap, canvas }) {
   const card = document.createElement('div');
@@ -74,14 +104,18 @@ export function createBoot({ wrap, canvas }) {
     lastTap = now;
   }, { passive: false });
 
-  // no page scroll from the play area or the controls, only from the help text
+  // FA-r9: no page scroll anywhere - the shell is a fixed flex column. Only
+  // the help overlay panel pans vertically.
   window.addEventListener('touchmove', (e) => {
-    if (e.target.closest && e.target.closest('#help')) return;
+    if (e.target.closest && e.target.closest('#help-panel')) return;
     if (e.cancelable) e.preventDefault();
   }, { passive: false });
 
   document.addEventListener('dblclick', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => e.preventDefault()); // iOS zoom
+
+  // FA-r9: keep the canvas box glued to the viewport while the chrome lives
+  watchViewport(canvas, wrap);
 
   return {
     card,

@@ -111,7 +111,9 @@ function testToggleRemoved() {
   assert.ok(!/mode:\s*FACING/.test(read('js/chopper.js')), 'the chopper has no manual mode field');
   assert.match(read('js/hud.js'), /AIM\.letters/, 'the HUD reads the view letter from AIM');
   assert.match(read('js/config.js'), /touchLetters/, 'config carries the touch view letters');
-  assert.match(read('sw.js'), /const CACHE = 'fort-v5'/, "sw.js cache bumped to 'fort-v5'");
+  // FA-r9: the exact cache number moves every round, the gate only pins that
+  // it is still a versioned fort-vN cache (r4 test diffs the precache list).
+  assert.match(read('sw.js'), /const CACHE = 'fort-v\d+'/, "sw.js keeps a versioned 'fort-vN' cache");
   return 'no KeyQ, no mode button, no c.mode flip; touch indicator + HUD letter in place';
 }
 

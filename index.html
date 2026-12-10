@@ -13,31 +13,43 @@
 <body>
   <div id="wrap">
     <canvas id="game" width="800" height="480"></canvas>
-    <p id="help">
-      WASD / arrows fly &middot; F or SPACE fires &middot; the aiming view is
-      automatic: <b>L</b> / <b>R</b> fire the horizontal interceptor
-      (fast, weak), <b>v</b> = the nose is pitched at you and drops a
-      <b>plasma bomb</b> (slow, strong) straight down.
-      The nose takes time to swing round: plan the turn.
-      Land on the <b>yellow pad</b> to set your respawn, hover over the
-      <b>white depot</b> to refuel.
-      Fly <b>slowly</b> into a <b>cyan prisoner</b> (or land on one) to rescue
-      it. Once <b>every prisoner</b> of the cavern is out, the <b>fort doors</b>
-      stop shrugging off your shots: each big door takes <b>4 plasma bombs</b>
-      (rockets do nothing to the armour). Blow a roof door, drop down into the
-      fort and hit the <b>pulsing doomsday device</b> with <b>6 plasma bombs</b>
-      (rockets do half damage) to clear the cavern for <b>+2000</b> and load
-      <b>cavern 2</b>. Destroy its device and the run is won &mdash;
-      <b>ENTER</b> restarts at cavern 1 with score 0. The HUD reads
-      <b>FORT&nbsp;LOCKED / OPEN / BOOM</b> beside the navatron.
-      Red blips on the <b>navatron</b> are
-      <b>laser turrets</b> (4 rockets or 2 bombs), orange ones are drifting
-      <b>mines</b> (1 rocket or 1 bomb). A hot beam or any enemy contact costs a
-      pilot.
-      <b>M</b> mutes the SID-style sound (the HUD reads
-      <b>SND ON / SND OFF</b> beside <b>AIM</b>; the choice survives a reload).
-    </p>
   </div>
+
+  <!-- FA-r9: the help text no longer sits in the page flow (it used to eat half
+       the phone screen). It lives in a hidden overlay that the round info
+       button in the top-right corner toggles. -->
+  <button id="help-btn" aria-label="help" aria-expanded="false" aria-controls="help-overlay">&#9431;</button>
+
+  <div id="help-overlay" hidden role="dialog" aria-modal="true" aria-label="help">
+    <div id="help-panel">
+      <p>
+        WASD / arrows fly &middot; F or SPACE fires &middot; the aiming view is
+        <b>automatic</b> - there is no aiming key: <b>L</b> / <b>R</b> fire the
+        horizontal interceptor (fast, weak), and when the nose is pitched at
+        you - mid turn, or while you fly backwards - the <b>v</b> view drops a
+        <b>plasma bomb</b> (slow, strong) straight down.
+        The nose takes time to swing round: plan the turn.
+        Land on the <b>yellow pad</b> to set your respawn, hover over the
+        <b>white depot</b> to refuel.
+        Fly <b>slowly</b> into a <b>cyan prisoner</b> (or land on one) to rescue
+        it. Once <b>every prisoner</b> of the cavern is out, the <b>fort doors</b>
+        stop shrugging off your shots: each big door takes <b>4 plasma bombs</b>
+        (rockets do nothing to the armour). Blow a roof door, drop down into the
+        fort and hit the <b>pulsing doomsday device</b> with <b>6 plasma bombs</b>
+        (rockets do half damage) to clear the cavern for <b>+2000</b> and load
+        <b>cavern 2</b>. Destroy its device and the run is won &mdash;
+        <b>ENTER</b> restarts at cavern 1 with score 0. The HUD reads
+        <b>FORT&nbsp;LOCKED / OPEN / BOOM</b> beside the navatron.
+        Red blips on the <b>navatron</b> are
+        <b>laser turrets</b> (4 rockets or 2 bombs), orange ones are drifting
+        <b>mines</b> (1 rocket or 1 bomb). A hot beam or any enemy contact costs a
+        pilot.
+        <b>M</b> mutes the SID-style sound (the HUD reads
+        <b>SND ON / SND OFF</b> beside <b>AIM</b>; the choice survives a reload).
+      </p>
+    </div>
+  </div>
+
   <script>
     // FA-r4: offline service worker, relative scope so any subfolder deploy works
     if ('serviceWorker' in navigator) {

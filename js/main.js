@@ -3,7 +3,7 @@
 import { VIEW } from './config.js';
 import { createGame, updateGame, drawGame } from './game.js';
 import { createInput } from './input.js';
-import { createBoot } from './boot.js';
+import { createBoot, fitGame, watchViewport } from './boot.js';
 import { installMuteKey } from './audio.js';
 
 // FA-r5: the page title is kept in sync with index.html <title>
@@ -20,6 +20,12 @@ const input = createInput(wrap);
 
 // FA-r4: tap-to-start card, fullscreen on the first gesture, touch hardening
 createBoot({ wrap, canvas });
+
+// FA-r9: #game always fills the viewport as the largest 800:480 CSS box -
+// resize / orientation listeners re-fit it. The logical resolution in
+// config.js (VIEW.w / VIEW.h = 800x480) is never changed.
+fitGame(canvas, wrap);
+watchViewport(canvas, wrap);
 
 // FA-r5: M mutes / unmutes the master gain (state lives in localStorage)
 installMuteKey(window);
