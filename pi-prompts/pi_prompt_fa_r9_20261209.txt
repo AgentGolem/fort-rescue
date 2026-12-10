@@ -1,0 +1,35 @@
+MISSION: FA-r9 — mobile layout: game fills the screen, controls always visible, help behind an info button.
+Repo: C:/Users/Golem/_Hermes/projects/fort-apocalypse (master). NO git remote, NO push. Commit "FA-r9:".
+Proof target: phone portrait 390x844 and landscape 844x390.
+
+DEFECT (reproven on real emulation): the canvas is a small top strip, the #help paragraph
+fills the lower half, and the fixed touch pad is effectively invisible/off-reach.
+
+SPEC
+1. index.html: move the #help content into a hidden overlay <div id="help-overlay" hidden>
+   and add a small round button <button id="help-btn" aria-label="help">&#9431;</button>
+   (top-right corner, above everything, touch-friendly >= 44px). Tapping it toggles the
+   overlay (centered, scrollable, dim backdrop, tap outside closes). Remove the old inline
+   <p id="help"> flow element. Help text content itself stays (update the aiming lines to
+   match FA-r7: no Q key, view is automatic).
+2. styles.css: shell becomes a non-scrolling flex column (html,body overflow hidden;
+   height 100dvh). #game scales to the LARGEST 800:480 box that fits the available viewport
+   (width/height in CSS only; canvas internal res stays 800x480). No dead page scroll.
+3. #touch layout for phones: d-pad cluster pinned bottom-LEFT, fire button pinned
+   bottom-RIGHT (both >= 64px buttons, rgba translucent, position:fixed, respect
+   env(safe-area-inset-*)), view indicator centered at bottom edge. On desktop (>700px
+   width, no touch) everything behaves as today.
+4. boot.js/main.js: add a resize listener that re-fits #game CSS size to the viewport
+   (pure CSS sizing is fine; do NOT change VIEW.w/VIEW.h logical resolution).
+5. sw.js cache 'fort-v5' -> 'fort-v6' (keep cleanup pattern).
+
+NEW GATE tests/r9_mobile_test.js (static, headless, node only):
+  a) index.html: no '<p id="help"', has 'help-btn', 'help-overlay' with hidden default.
+  b) styles.css: 'overflow: hidden' on html/body, '100dvh', 'env(safe-area-inset' used,
+     #touch .t min size >= 64px, dpad bottom-left + fire bottom-right anchoring present.
+  c) #game sized via CSS (no width/height attribute reliance) — canvas attrs may stay but
+     CSS must override with max sizing.
+  d) input.js help-btn toggles overlay (handler name present).
+Gates: all 8 suites exit 0. One test process at a time. Never open a browser.
+Deliverable: single local commit "FA-r9: mobile layout — game fills screen, help behind info button"
++ prompt/launcher NOT required. Print "FA-R9-DONE <hash>".
